@@ -1,0 +1,21 @@
+﻿{
+  "ollamaPort": 11434,
+  "comfyPort": 8188,
+  "strataPort": 0,
+  "apps": [
+    {
+      "name": "Ollama",
+      "group": "Modelos",
+      "target": "%LOCALAPPDATA%\\Programs\\Ollama\\ollama app.exe",
+      "arguments": "",
+      "folder": ""
+    },
+    {
+      "name": "ComfyUI local",
+      "group": "Imagem",
+      "target": "http://127.0.0.1:8188/",
+      "arguments": "",
+      "folder": ""
+    }
+  ]
+}

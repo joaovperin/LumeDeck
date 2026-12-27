@@ -1,0 +1,78 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.IO;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
+using System.Windows.Media;
+using System.Web.Script.Serialization;
+
+namespace LumeDeck {
+public partial class Deck {
+    void Check(bool valid,string label) { if(!valid)throw new Exception("Falha: "+label);Console.WriteLine("OK: "+label); }
+    void Picture(string name,FrameworkElement root,int w,int h) {
+        root.Measure(new Size(w,h));root.Arrange(new Rect(0,0,w,h));root.UpdateLayout();
+        var bitmap=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
+        bitmap.Render(root);
+        var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bitmap));
+        using(var file=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,name+".png")))png.Save(file);
+    }
+    int Smoke() {
+        string file=Path.Combine(Path.GetTempPath(),"LumeDeck-"+Guid.NewGuid().ToString("N")+".json");
+        try {
+            config.apps=Detector.Detect();
+            Console.WriteLine("Detectados: "+String.Join(", ",config.apps.Select(e=>e.name)));
+            if(config.apps.Count==0)config.apps.Add(new Entry("Demo","https://example.org","Web"));
+            config.Write(file);
+            var parsed=Config.Read(file);
+            Check(parsed.apps.Count==config.apps.Count,"JSON");
+            var first=parsed.apps[0];parsed.Move(0,parsed.apps.Count-1);parsed.Write(file);
+            Check(Config.Read(file).apps.Last().name==first.name && File.Exists(file+".bak"),"Ordem e backup");
+            Check(new Entry("x","javascript:alert(1)","Link").Problem(false)!=null,"Esquemas inválidos bloqueados");
+            Check(new Entry("x","https://example.org/","Link").StartInfo().UseShellExecute,"URL");
+            Check(new Entry("x","store:Example_abc!App","Store").StartInfo().Arguments.EndsWith("!App"),"Store");
+            File.WriteAllText(file,"{}");
+            try{Config.Read(file);throw new Exception("aceitou JSON incompleto");}catch(FormatException){}
+            foreach(var e in config.apps)Check(e.StartInfo()!=null,"Atalho "+e.name);
+            var scan=new Models().Inspect(config);
+            Console.WriteLine("Serviços locais (apenas GET): "+String.Join(", ",scan.status));
+            var parser=new JavaScriptSerializer();
+            int posts=0;bool busy=false;var unloaded=new HashSet<int>();
+            var fake=new Models((port,path,body)=>{
+                string data="{}";
+                if(body!=null){posts++;unloaded.Add(port);
+                    if(path=="/api/generate" && !parser.Serialize(body).Contains("\"keep_alive\":0"))throw new Exception("keep_alive");
+                    if(port==4141 && path!="/api/native/instances/id-1/unload") throw new Exception("URL Strata");
+                    if(path=="/free" && !parser.Serialize(body).Contains("\"unload_models\":true"))throw new Exception("unload_models");
+                } else if(path=="/queue")data=busy?@"{""queue_running"":[1],""queue_pending"":[]}":@"{""queue_running"":[],""queue_pending"":[]}";
+                else if(path=="/system_stats")data=@"{""devices"":[]}";
+                else if(path=="/api/native")data=unloaded.Contains(port)?@"{""instances"":[]}":@"{""instances"":[{""id"":""id-1"",""label"":""teste"",""status"":""ready""}]}";
+                else if(path=="/api/ps")data=unloaded.Contains(port)?@"{""models"":[]}":@"{""models"":[{""name"":""demo""}]}";
+                return parser.Deserialize<Dictionary<string,object>>(data);
+            });
+            var testConfig=new Config{strataPort=4141};
+            var choices=fake.Inspect(testConfig).models;
+            Check(posts==0 && choices.Count==3,"Descoberta sem ações");
+            busy=true;fake.Release(choices.Last());Check(posts==0,"Bloqueio com fila em andamento");busy=false;
+            foreach(var target in choices)Console.WriteLine(fake.Release(target));
+            Check(posts==3,"Descarregamento dos 3 serviços simulados");
+            fake.Release(choices.First());Check(posts==3,"Modelo ausente não é recarregado");
+            monitor.Read();Thread.Sleep(350);
+            Render();var root=(FrameworkElement)win.Content; Picture("layout",root,984,704);
+            for(int i=0;i<10;i++){Thread.Sleep(90);Display(monitor.Read());}
+            Console.WriteLine(last.processor+" | "+last.gpu+" | "+Stats.GiB(last.vramTotal));
+            Check(last.ram>0 && last.cpu>=0,"RAM e CPU");
+            Picture("layout",root,984,704);
+            Select(true);Picture("hardware",root,744,540);
+            Select(false);
+            var p=new StackPanel();p.Children.Add(Hint("Confirmação"));Field(p,"Nome","Demo");
+            var dialog=Popup("Teste",p,"Salvar",()=>true);
+            Picture("dialog",(FrameworkElement)dialog.Content,484,380);
+            Check(!timer.IsEnabled,"Timer inicial pausado");
+            return 0;
+        } finally {File.Delete(file);File.Delete(file+".bak");monitor.Dispose();}
+    }
+}
+}

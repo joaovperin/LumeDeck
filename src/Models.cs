@@ -1,0 +1,127 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using System.Linq;
+using System.Net;
+using System.Text;
+using System.IO;
+using System.Management;
+using System.Web.Script.Serialization;
+using System.Runtime.InteropServices;
+
+namespace LumeDeck {
+public class Target {
+    public string engine,model,id;
+    public int port;
+    public string Key { get {return engine+"|"+port+"|"+id;} }
+}
+public class Scan {
+    public List<Target> models=new List<Target>();
+    public List<string> status=new List<string>();
+}
+public class Models {
+    // Only inspect listening sockets owned by the Strata desktop host.
+    [DllImport("iphlpapi.dll")] static extern uint GetExtendedTcpTable(IntPtr table, ref int size,bool sort,int family,int type,uint reserved);
+    public static IEnumerable<int> StrataPorts(int configured) {
+        if(configured!=0) return new[]{configured};
+        var ports=new List<int>();
+        try {
+            var pids=new HashSet<int>();
+            using(var search=new ManagementObjectSearcher("SELECT ProcessId,ExecutablePath,CommandLine FROM Win32_Process WHERE Name='node.exe'"))
+            using(var entries=search.Get()) foreach(ManagementObject item in entries) using(item) {
+                if(Convert.ToString(item["ExecutablePath"]).EndsWith(@"\Strata\node\node.exe",StringComparison.OrdinalIgnoreCase)
+                 && Convert.ToString(item["CommandLine"]).IndexOf(@"\host\server\index.mjs",StringComparison.OrdinalIgnoreCase)>=0)
+                    pids.Add(Convert.ToInt32(item["ProcessId"]));
+            }
+            int size=0;
+            GetExtendedTcpTable(IntPtr.Zero,ref size,false,2,3,0);
+            var ptr=Marshal.AllocHGlobal(size);
+            try {
+                if(GetExtendedTcpTable(ptr,ref size,false,2,3,0)==0) {
+                    int count=Marshal.ReadInt32(ptr);
+                    for(int i=0;i<count && 4+(i+1)*24<=size;i++) {
+                        int pos=4+i*24;
+                        if(pids.Contains(Marshal.ReadInt32(ptr,pos+20)) && Marshal.ReadInt32(ptr,pos+4)==0x0100007f)
+                            ports.Add(256*Marshal.ReadByte(ptr,pos+8)+Marshal.ReadByte(ptr,pos+9));
+                    }
+                }
+            } finally {Marshal.FreeHGlobal(ptr);}
+        } catch(Exception) {}
+        return ports.Distinct();
+    }
+    public delegate Dictionary<string,object> Request(int port,string path,object body);
+    readonly Request call;
+    public Models(Request transport=null) {call=transport??Local;}
+    static Dictionary<string,object> Local(int port,string path,object body) {
+        var parser=new JavaScriptSerializer {MaxJsonLength=16777216};
+        var req=(HttpWebRequest)WebRequest.Create("http://127.0.0.1:"+port+path);
+        req.Proxy=null; req.AllowAutoRedirect=false; req.KeepAlive=false;
+        req.Timeout=req.ReadWriteTimeout=body==null?2400:30000;
+        req.Headers["x-strata-client"]="LumeDeck";
+        if(body!=null) {
+            byte[] content=Encoding.UTF8.GetBytes(parser.Serialize(body));
+            req.Method="POST"; req.ContentType="application/json"; req.ContentLength=content.Length;
+            using(var stream=req.GetRequestStream()) stream.Write(content,0,content.Length);
+        }
+        using(var response=(HttpWebResponse)req.GetResponse()) {
+            if((int)response.StatusCode>=300) throw new IOException("Resposta inesperada");
+            using(var reader=new StreamReader(response.GetResponseStream())) {
+                string json=reader.ReadToEnd();
+                if(body!=null && String.IsNullOrWhiteSpace(json))return new Dictionary<string,object>();
+                return parser.Deserialize<Dictionary<string,object>>(json);
+            }
+        }
+    }
+    static string Field(Dictionary<string,object> d,string key) {return d.ContainsKey(key)?Convert.ToString(d[key]):"";}
+    List<Target> List(string engine,int port) {
+        var rows=new List<Target>();
+        if(engine=="ComfyUI") {
+            var q=call(port,"/queue",null);
+            if(((System.Collections.ICollection)q["queue_running"]).Count!=0 || ((System.Collections.ICollection)q["queue_pending"]).Count!=0)
+                throw new InvalidOperationException("fila ativa");
+            if(!call(port,"/system_stats",null).ContainsKey("devices")) throw new IOException();
+            rows.Add(new Target{engine=engine,port=port,model="Cache de modelos • fila vazia",id="cache"});
+        } else {
+            bool strata=engine=="Strata";
+            var obj=call(port,strata?"/api/native":"/api/ps",null);
+            foreach(Dictionary<string,object> row in (System.Collections.IEnumerable)obj[strata?"instances":"models"]) {
+                string id=Field(row,strata?"id":"name");
+                if(String.IsNullOrEmpty(id)) continue;
+                if(strata && (Field(row,"status")!="ready" || !Regex.IsMatch(id,@"^[a-z0-9-]+$"))) continue;
+                rows.Add(new Target {engine=engine,port=port,id=id,model=strata?Field(row,"label"):id});
+            }
+        }
+        return rows;
+    }
+    void Probe(Scan scan,string engine,IEnumerable<int> ports) {
+        foreach(int port in ports) try {
+            var list=List(engine,port);
+            scan.models.AddRange(list);
+            scan.status.Add(engine+(list.Count==0?" inativo":" disponível"));return;
+        } catch(InvalidOperationException ex) { if(ex.Message=="fila ativa") {scan.status.Add(engine+" ocupado"); return;} }
+          catch(Exception) {}
+        scan.status.Add(engine+" indisponível");
+    }
+    public Scan Inspect(Config config) {
+        var scan=new Scan();
+        Probe(scan,"Ollama",new[]{config.ollamaPort});
+        Probe(scan,"Strata",StrataPorts(config.strataPort));
+        Probe(scan,"ComfyUI",new[]{config.comfyPort});
+        return scan;
+    }
+    public string Release(Target target) {
+        try {
+            if(!List(target.engine,target.port).Any(t=>t.Key==target.Key)) return "Estado alterado. Atualize a lista.";
+            switch(target.engine) {
+                case "Ollama": call(target.port,"/api/generate",new {model=target.id,keep_alive=0,stream=false});break;
+                case "Strata": call(target.port,"/api/native/instances/"+target.id+"/unload",new {});break;
+                case "ComfyUI": call(target.port,"/free",new {unload_models=true,free_memory=true});return "Limpeza solicitada ao ComfyUI.";
+                default: return "Serviço desconhecido.";
+            }
+            if(List(target.engine,target.port).Any(t=>t.Key==target.Key))return "Ainda carregado. Verifique o serviço.";
+            return "Modelo descarregado.";
+        } catch(InvalidOperationException ex) {if(ex.Message=="fila ativa")return "Fila ativa. Operação cancelada."; return "Serviço indisponível.";}
+          catch(Exception) {return "Não foi possível confirmar. Confira o serviço e as tarefas ativas.";}
+    }
+}
+}
