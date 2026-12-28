@@ -11,9 +11,11 @@ using System.Runtime.InteropServices;
 
 namespace LumeDeck {
 public class Target {
-    public string engine,model,id;
+    public string engine,model,id,backend;
     public int port;
-    public string Key { get {return engine+"|"+port+"|"+id;} }
+    public bool Matches(Target other) {
+        return engine==other.engine && port==other.port && id==other.id && backend==other.backend;
+    }
 }
 public class Scan {
     public List<Target> models=new List<Target>();
@@ -82,8 +84,16 @@ public partial class Models {
         using(var response=(HttpWebResponse)req.GetResponse()) {
             if((int)response.StatusCode>=300) throw new IOException("Resposta inesperada");
             using(var reader=new StreamReader(response.GetResponseStream())) {
-                string json=reader.ReadToEnd();
+                var buffer=new char[8192];
+                var data=new StringBuilder();
+                int count;
+                while((count=reader.Read(buffer,0,buffer.Length))>0) {
+                    if(data.Length+count>parser.MaxJsonLength)throw new IOException("Resposta muito grande");
+                    data.Append(buffer,0,count);
+                }
+                string json=data.ToString();
                 if(body!=null && String.IsNullOrWhiteSpace(json))return new Dictionary<string,object>();
+                if(path=="/engines/ps")return new Dictionary<string,object>{{"runners",parser.Deserialize<object[]>(json)}};
                 return parser.Deserialize<Dictionary<string,object>>(json);
             }
         }
@@ -91,6 +101,10 @@ public partial class Models {
     static string Field(Dictionary<string,object> d,string key) {return d.ContainsKey(key)?Convert.ToString(d[key]):"";}
     List<Target> List(string engine,int port) {
         if(engine=="Basalt")return BasaltModels(port);
+        if(engine=="LM Studio")return StudioInstances(port);
+        if(engine=="llama.cpp")return RouterModels(port);
+        if(engine=="Docker Model Runner")return DockerModels(port);
+        if(engine=="InvokeAI")return InvokeCache(port);
         var rows=new List<Target>();
         if(engine=="ComfyUI") {
             var q=call(port,"/queue",null);
@@ -98,7 +112,7 @@ public partial class Models {
                 throw new InvalidOperationException("fila ativa");
             if(!call(port,"/system_stats",null).ContainsKey("devices")) throw new IOException();
             rows.Add(new Target{engine=engine,port=port,model="Cache de modelos • fila vazia",id="cache"});
-        } else {
+        } else if(engine=="Strata" || engine=="Ollama") {
             bool strata=engine=="Strata";
             var obj=call(port,strata?"/api/native":"/api/ps",null);
             foreach(Dictionary<string,object> row in (System.Collections.IEnumerable)obj[strata?"instances":"models"]) {
@@ -121,20 +135,39 @@ public partial class Models {
     }
     public Scan Inspect(Config config) {
         var scan=new Scan();
-        Probe(scan,"Ollama",new[]{config.ollamaPort});
+        var ports=call==Local?ListeningPorts():null;
+        Action<string,int> check=(engine,port)=>Probe(scan,engine,ports==null || ports.Contains(port)?new[]{port}:new int[0]);
+        check("Ollama",config.ollamaPort);
         Probe(scan,"Strata",StrataPorts(config.strataPort));
         if(basaltPort!=null) {
             int port=basaltPort();
             if(port>0)Probe(scan,"Basalt",new[]{port});
             else scan.status.Add("Basalt indisponível");
         }
-        Probe(scan,"ComfyUI",new[]{config.comfyPort});
+        check("ComfyUI",config.comfyPort);
+        check("LM Studio",config.lmStudioPort);
+        check("llama.cpp",config.llamaPort);
+        check("Docker Model Runner",config.dockerModelPort);
+        check("InvokeAI",config.invokePort);
         return scan;
     }
     public string Release(Target target) {
         try {
-            if(!List(target.engine,target.port).Any(t=>t.Key==target.Key)) return "Estado alterado. Atualize a lista.";
+            if(!List(target.engine,target.port).Any(target.Matches)) return "Estado alterado. Atualize a lista.";
             switch(target.engine) {
+                case "LM Studio":
+                    if(Field(call(target.port,"/api/v1/models/unload",new {instance_id=target.id}),"instance_id")!=target.id)
+                        return "O LM Studio não confirmou a instância.";
+                    break;
+                case "llama.cpp":
+                    if(!Equals(call(target.port,"/models/unload?wait=1",new {model=target.id})["success"],true))
+                        return "O router não confirmou o descarregamento.";
+                    break;
+                case "Docker Model Runner":
+                    var result=call(target.port,"/engines/unload",new {models=new[]{target.id},backend=target.backend,all=false});
+                    if(!Equals(result["unloaded_runners"],1))return "Confira a lista de modelos no Docker.";
+                    break;
+                case "InvokeAI": return ClearInvoke(target.port);
                 case "Ollama": call(target.port,"/api/generate",new {model=target.id,keep_alive=0,stream=false});break;
                 case "Strata": call(target.port,"/api/native/instances/"+target.id+"/unload",new {});break;
                 case "Basalt":
@@ -145,7 +178,7 @@ public partial class Models {
                 case "ComfyUI": call(target.port,"/free",new {unload_models=true,free_memory=true});return "Limpeza solicitada ao ComfyUI.";
                 default: return "Serviço desconhecido.";
             }
-            if(List(target.engine,target.port).Any(t=>t.Key==target.Key))return "Ainda carregado. Verifique o serviço.";
+            if(List(target.engine,target.port).Any(target.Matches))return "Ainda carregado. Verifique o serviço.";
             return "Modelo descarregado.";
         } catch(InvalidOperationException ex) {if(ex.Message=="fila ativa")return "Fila ativa. Operação cancelada."; return "Serviço indisponível.";}
           catch(Exception) {return "Não foi possível confirmar. Confira o serviço e as tarefas ativas.";}

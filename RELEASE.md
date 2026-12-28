@@ -1,3 +1,3 @@
-﻿- Basalt Desktop agora aparece em Detectar apps. Atalhos existentes para o mesmo executável são preservados.
-- Em Liberar VRAM, selecione o modelo carregado no Basalt, revise a lista e confirme. O servidor continua disponível para novas solicitações.
-- O LumeDeck verifica o estado antes e depois da operação e respeita o sinal de serviço ocupado do Basalt Manager.
+﻿- Use **Detectar apps** para encontrar llama.cpp, Docker Model Runner, GPT4All, Stability Matrix, Cherry Studio, Open WebUI, InvokeAI e GitHub Copilot CLI. A busca pelo LM Studio também foi ampliada. Seus atalhos atuais são preservados.
+- **Liberar VRAM** agora permite escolher uma instância no LM Studio, um modelo no llama.cpp em modo router ou um modelo e backend no Docker Model Runner. No InvokeAI, a limpeza do cache de RAM e VRAM exige que a fila padrão esteja vazia.
+- Os novos conectores usam APIs locais compatíveis e precisam que o serviço esteja ativo. Consulte o [guia de integrações](https://github.com/joaovperin/LumeDeck/blob/v1.0.5/docs/integracoes.md) para conferir portas e limitações.

@@ -56,14 +56,24 @@ public class Config {
     public int ollamaPort {get;set;}
     public int comfyPort {get;set;}
     public int strataPort {get;set;}
-    public Config() { apps=new List<Entry>(); ollamaPort=11434; comfyPort=8188; strataPort=0; }
+    public int lmStudioPort {get;set;}
+    public int llamaPort {get;set;}
+    public int dockerModelPort {get;set;}
+    public int invokePort {get;set;}
+    public int openWebUIPort {get;set;}
+    public Config() {
+        apps=new List<Entry>(); ollamaPort=11434; comfyPort=8188; strataPort=0;
+        lmStudioPort=1234; llamaPort=8080; dockerModelPort=12434; invokePort=9090; openWebUIPort=3000;
+    }
     public static Config Read(string path) {
         string text=File.ReadAllText(path);
         var parser=new JavaScriptSerializer();
         var obj=parser.Deserialize<Dictionary<string,object>>(text);
         if (obj==null || !obj.ContainsKey("apps")) throw new FormatException("Falta a lista apps.");
         var value=parser.Deserialize<Config>(text);
-        if(value.apps==null || value.ollamaPort<1 || value.ollamaPort>65535 || value.comfyPort<1 || value.comfyPort>65535 || value.strataPort<0 || value.strataPort>65535)
+        if(value.apps==null || value.strataPort<0 || value.strataPort>65535 ||
+            new[]{value.ollamaPort,value.comfyPort,value.lmStudioPort,value.llamaPort,value.dockerModelPort,
+                value.invokePort,value.openWebUIPort}.Any(p=>p<1 || p>65535))
             throw new FormatException("Revise as portas e a lista de apps.");
         foreach(Entry e in value.apps) {
             if(e==null) throw new FormatException("Entrada vazia.");
@@ -73,7 +83,9 @@ public class Config {
         return value;
     }
     public string Json() {
-        return "{\r\n  \"ollamaPort\": "+ollamaPort+",\r\n  \"comfyPort\": "+comfyPort+",\r\n  \"strataPort\": "+strataPort+",\r\n  \"apps\": [\r\n    "+
+        return "{\r\n  \"ollamaPort\": "+ollamaPort+",\r\n  \"comfyPort\": "+comfyPort+",\r\n  \"strataPort\": "+strataPort+
+            ",\r\n  \"lmStudioPort\": "+lmStudioPort+",\r\n  \"llamaPort\": "+llamaPort+",\r\n  \"dockerModelPort\": "+dockerModelPort+
+            ",\r\n  \"invokePort\": "+invokePort+",\r\n  \"openWebUIPort\": "+openWebUIPort+",\r\n  \"apps\": [\r\n    "+
             String.Join(",\r\n    ", apps.Select(a=>a.AsJson()))+"\r\n  ]\r\n}\r\n";
     }
     public void Write(string path) {
@@ -103,7 +115,15 @@ public static class Detector {
         new[]{ "OpenCode","Agente",@"%LOCALAPPDATA%\Programs\ai.opencode.desktop\opencode-desktop.exe" },
         new[]{ "Claude","Assistente",@"%LOCALAPPDATA%\AnthropicClaude\Claude.exe",@"%LOCALAPPDATA%\Programs\Claude\Claude.exe" },
         new[]{ "Codex","Agente",@"%LOCALAPPDATA%\Programs\Codex\Codex.exe" },
-        new[]{ "LM Studio","Modelos",@"%LOCALAPPDATA%\Programs\LM Studio\LM Studio.exe" },
+        new[]{ "LM Studio","Modelos",@"%LOCALAPPDATA%\Programs\LM Studio\LM Studio.exe",@"%ProgramFiles%\LM Studio\LM Studio.exe","LM Studio.exe" },
+        new[]{ "llama.cpp","Modelos","llama-server.exe",@"%ProgramFiles%\llama.cpp\llama-server.exe",@"%USERPROFILE%\scoop\apps\llama.cpp\current\llama-server.exe" },
+        new[]{ "Docker Model Runner","Modelos",@"%ProgramFiles%\Docker\Docker\Docker Desktop.exe",@"%LOCALAPPDATA%\Programs\DockerDesktop\Docker Desktop.exe" },
+        new[]{ "GPT4All","Modelos",@"%LOCALAPPDATA%\nomic.ai\GPT4All\bin\chat.exe",@"%ProgramFiles%\GPT4All\bin\chat.exe",@"%USERPROFILE%\gpt4all\bin\chat.exe","GPT4All.exe" },
+        new[]{ "Stability Matrix","Imagem",@"%LOCALAPPDATA%\StabilityMatrix\StabilityMatrix.exe",@"%LOCALAPPDATA%\Programs\StabilityMatrix\StabilityMatrix.exe","StabilityMatrix.exe" },
+        new[]{ "Cherry Studio","Assistente",@"%LOCALAPPDATA%\Programs\Cherry Studio\Cherry Studio.exe",@"%LOCALAPPDATA%\Programs\cherry-studio\Cherry Studio.exe",@"%ProgramFiles%\Cherry Studio\Cherry Studio.exe","Cherry Studio.exe" },
+        new[]{ "Open WebUI","Assistente",@"%LOCALAPPDATA%\Programs\Open WebUI\Open WebUI.exe","Open WebUI.exe","open-webui.exe" },
+        new[]{ "InvokeAI","Imagem",@"%LOCALAPPDATA%\Programs\invoke-community-edition\Invoke Community Edition.exe",@"%LOCALAPPDATA%\Programs\invoke-launcher\Invoke Launcher.exe","Invoke Launcher.exe","Invoke Community Edition.exe","invokeai-web.exe" },
+        new[]{ "GitHub Copilot CLI","Terminal","copilot.exe","copilot.cmd",@"%USERPROFILE%\.local\bin\copilot.exe",@"%ProgramFiles%\Microsoft VS Code\bin\copilot-shim\copilot.exe" },
         new[]{ "Cursor","Editor",@"%LOCALAPPDATA%\Programs\cursor\Cursor.exe" },
         new[]{ "Windsurf","Editor",@"%LOCALAPPDATA%\Programs\Windsurf\Windsurf.exe" },
         new[]{ "Jan","Modelos",@"%LOCALAPPDATA%\Programs\jan\Jan.exe" },
@@ -115,8 +135,8 @@ public static class Detector {
         new[]{ "Aider","Terminal","aider.exe","aider.cmd" },
         new[]{ "Ollama CLI","Terminal","ollama.exe" }
     };
-    public static List<Entry> Detect() {
-        var result=new List<Entry>();
+    public static List<Entry> Detect() { return Detect(new Config()); }
+    public static List<Entry> Detect(Config settings) {
         var menu=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         try {
             dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
@@ -136,21 +156,55 @@ public static class Detector {
                 }
             } catch(IOException) {} catch(UnauthorizedAccessException) {}
         }
+        var running=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        try {
+            foreach(var app in RunningApp.Snapshot())
+                if(!running.ContainsKey(app.Name))running.Add(app.Name,app.Path);
+        } catch(Exception) {}
+        var ports=Models.ListeningPorts();
+        return FindApps(settings,menu,dirs,running,File.Exists,(name,port)=>
+            (ports==null || ports.Contains(port)) && Models.LocalApp(name,port));
+    }
+    static readonly Dictionary<string,string[]> Aliases=new Dictionary<string,string[]> {
+        {"ComfyUI",new[]{"Comfy"}}, {"Basalt",new[]{"Basalt Desktop"}},
+        {"Stability Matrix",new[]{"StabilityMatrix"}}, {"GPT4All",new[]{"GPT4All Chat"}},
+        {"InvokeAI",new[]{"Invoke Community Edition","Invoke Launcher","InvokeAI Launcher","Invoke"}},
+        {"Cherry Studio",new[]{"CherryStudio"}},
+        {"llama.cpp",new[]{"llama-server"}}, {"Open WebUI",new[]{"OpenWebUI"}}
+    };
+    internal static List<Entry> FindApps(Config settings,Dictionary<string,string> menu,List<string> dirs,
+        Dictionary<string,string> running,Func<string,bool> exists,Func<string,int,bool> serves) {
+        var result=new List<Entry>();
         foreach(var spec in Catalog) {
             string found=null;
+            string name=spec[0];
+            int port=name=="Open WebUI"?settings.openWebUIPort:name=="InvokeAI"?settings.invokePort:name=="llama.cpp"?settings.llamaPort:0;
+            if(port>0 && serves(name,port))found="http://127.0.0.1:"+port+"/";
+            else if(name=="Open WebUI" && port==3000 && serves(name,8080))found="http://127.0.0.1:8080/";
             foreach(var path in spec.Skip(2)) {
+                if(found!=null)break;
                 var expanded=Environment.ExpandEnvironmentVariables(path);
-                if(Path.IsPathRooted(expanded)) { if(File.Exists(expanded)) found=expanded; }
+                if(Path.IsPathRooted(expanded)) {
+                    if(exists(expanded) && (name!="Docker Model Runner" ||
+                       exists(Path.Combine(Path.GetDirectoryName(expanded),@"resources\cli-plugins\docker-model.exe"))))found=expanded;
+                }
                 else foreach(var d in dirs) {
-                    try { string file=Path.Combine(d,path); if(File.Exists(file)) {found=file;break;} } catch(ArgumentException) {}
+                    try { string file=Path.Combine(d,path); if(exists(file)) {found=file;break;} } catch(ArgumentException) {}
                 }
                 if(found!=null) break;
             }
             if(found==null) menu.TryGetValue(spec[0],out found);
-            if(found==null && spec[0]=="ComfyUI") menu.TryGetValue("Comfy",out found);
-            if(found==null && spec[0]=="Basalt") menu.TryGetValue("Basalt Desktop",out found);
+            if(found==null && Aliases.ContainsKey(name))
+                foreach(var alias in Aliases[name])if(menu.TryGetValue(alias,out found))break;
+            if(found==null && spec[1]!="Terminal")
+                foreach(var file in spec.Skip(2).Where(f=>!Path.IsPathRooted(Environment.ExpandEnvironmentVariables(f))))
+                    if(running.TryGetValue(Path.GetFileNameWithoutExtension(file),out found))break;
             if(found==null || (spec[0]=="Ollama CLI" && result.Any(a=>a.name=="Ollama"))) continue;
             var e=new Entry(spec[0],found,spec[1]);
+            if(name=="llama.cpp" && !e.Web && Path.GetFileName(found).Equals("llama-server.exe",StringComparison.OrdinalIgnoreCase))
+                e.arguments="--host 127.0.0.1 --port "+settings.llamaPort;
+            if(name=="Open WebUI" && Path.GetFileName(found).Equals("open-webui.exe",StringComparison.OrdinalIgnoreCase))
+                e.arguments="serve --host 127.0.0.1 --port "+settings.openWebUIPort;
             if(spec[0]=="Ollama CLI") e.arguments="list";
             if(e.Problem(false)==null && !result.Any(a=>String.Equals(a.target,e.target,StringComparison.OrdinalIgnoreCase))) result.Add(e);
         }

@@ -46,6 +46,8 @@ public partial class Deck {
         try {
             TestUpdates();
             TestBasalt();
+            TestCatalog(file);
+            TestServices();
             var running=RunningApp.Merge(new[]{
                 new RunningApp{Name="Editor",Path=@"C:\Editor.exe"},
                 new RunningApp{Name="Editor",Path=@"C:\EDITOR.exe",Windowed=true},

@@ -101,7 +101,11 @@ public partial class Deck {
         var reload=ButtonFor("Recarregar",()=>{if(Reload()){Render();SetStatus("Configuração recarregada.");}},"Primary");reload.Margin=Gap(10);
         row.Children.Add(reload);
         panel.Children.Add(Text("Portas locais",16,"#E3E7F5",true));
-        panel.Children.Add(Hint("Ollama  "+config.ollamaPort+"     ·     ComfyUI  "+config.comfyPort+"\nStrata  "+(config.strataPort==0?"automática":config.strataPort.ToString())+"     ·     Basalt  automática via Manager"));
+        panel.Children.Add(Hint("Ollama  "+config.ollamaPort+"     ·     ComfyUI  "+config.comfyPort+
+            "\nStrata  "+(config.strataPort==0?"automática":config.strataPort.ToString())+"     ·     Basalt  automática via Manager"+
+            "\nLM Studio  "+config.lmStudioPort+"     ·     llama.cpp  "+config.llamaPort+
+            "\nDocker Model Runner  "+config.dockerModelPort+"     ·     InvokeAI  "+config.invokePort+
+            "\nOpen WebUI  "+config.openWebUIPort));
         panel.Children.Add(Hint("Minimizar ou fechar envia o LumeDeck para a bandeja e pausa a coleta. Para encerrar, use Sair no ícone da bandeja."));
         var quit=ButtonFor("Sair do LumeDeck",()=>{win.Dispatcher.BeginInvoke(new Action(Quit));});
         panel.Children.Add(quit);
@@ -122,7 +126,7 @@ public partial class Deck {
         scanning=true;var button=El<Button>("ScanBtn"); button.IsEnabled=false;
         SetStatus("Procurando aplicativos instalados…");
         try {
-            var detected=await Task.Run(()=>Detector.Detect());
+            var detected=await Task.Run(()=>Detector.Detect(config));
             if(exiting)return;
             var found=detected.Where(a=>!config.Has(a) && !config.apps.Any(x=>x.name==a.name)).ToList();
             if(found.Count==0) {SetStatus("Nenhum aplicativo novo encontrado.");return;}
@@ -164,7 +168,9 @@ public partial class Deck {
             panel.Children.Add(Hint("A VRAM liberada depende dos modelos selecionados. Os aplicativos continuam abertos. Uma nova solicitação pode recarregar os pesos."));
             var chosen=new List<CheckBox>();
             foreach(var target in scan.models) {
-                var check=new CheckBox{Tag=target,IsChecked=false,Content=target.engine+"   ·   "+target.model,Margin=Gap(0,9,0,9),ToolTip=target.model};
+                var label=Text(target.engine+"   ·   "+target.model);
+                label.TextWrapping=TextWrapping.Wrap;label.MaxWidth=385;
+                var check=new CheckBox{Tag=target,IsChecked=false,Content=label,Margin=Gap(0,9,0,9),ToolTip=target.model};
                 chosen.Add(check);panel.Children.Add(check);
             }
             if(chosen.Count==0)panel.Children.Add(Text("Nenhum modelo disponível para descarregar.",14,"#F1D49E"));

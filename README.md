@@ -15,9 +15,9 @@ Para iniciar na bandeja, use `LumeDeck.exe --tray`. Abrir o executável outra ve
 
 ## Biblioteca
 
-O catálogo inclui Basalt Desktop, Strata, Ollama, ComfyUI e outros aplicativos. Confira as [sugestões de novas integrações](docs/integracoes.md) para adicionar outros atalhos manualmente.
+O catálogo inclui Basalt Desktop, Strata, Ollama, ComfyUI, LM Studio, llama.cpp, Docker Model Runner, InvokeAI e outros aplicativos. O [guia de integrações](docs/integracoes.md) explica como localizar cada ferramenta e qual serviço controla a memória.
 
-- Na primeira execução, a detecção local procura programas conhecidos em Aplicativos do Windows, menu Iniciar, pastas de instalação e PATH. Ela cria a lista de atalhos sem executar os destinos.
+- Na primeira execução, a detecção local verifica Aplicativos do Windows, menu Iniciar, pastas de instalação, PATH e processos da sessão. Também consulta as interfaces locais de Open WebUI, InvokeAI e llama.cpp. Ela cria a lista de atalhos sem executar os destinos.
 - Use **Detectar apps** para revisar descobertas posteriores. **Adicionar** aceita executáveis, atalhos, arquivos CMD/BAT e links HTTP(S). Use **•••** para mover, editar ou remover um atalho. A remoção pede confirmação e preserva o aplicativo instalado.
 - Em **Adicionar → Apps em execução**, busque por nome e filtre por **Todos**, **Com janela** ou **Segundo plano**. A lista lê os executáveis acessíveis da sessão atual ao abrir ou atualizar. Processos do mesmo caminho aparecem juntos e basta um ter janela principal para o grupo aparecer em **Com janela**. A seleção preenche o caminho sem copiar argumentos do processo. Confira o atalho antes de clicar em **Salvar**.
 - Para uma ferramenta de terminal, escolha o executável ou script, use a categoria Terminal e informe uma pasta de trabalho. Se não informar a pasta, o launcher usa o diretório pessoal. Uma CLI que encerra logo após a execução pode fechar a janela do console.
@@ -41,8 +41,12 @@ A janela visível lê CPU e RAM pelas APIs do Windows a cada dois segundos. A pr
 | Strata Desktop | Porta automática | Localiza o host do desktop e usa a API interna de instâncias. Uma atualização pode mudar essa API |
 | Basalt Desktop | Porta do Manager | Consulta `/v1/status` e envia [`POST /v1/unload`](https://github.com/jesdga95/basalt/blob/main/docs/configuration/models.md) com o nome do modelo escolhido. Mantém o servidor disponível. |
 | ComfyUI | Porta 8188 | Verifica a fila antes da confirmação e de novo antes de solicitar [liberação do cache](https://github.com/Comfy-Org/ComfyUI/blob/master/server.py) |
+| LM Studio | Porta 1234 | Descarrega uma instância da API REST v1 |
+| llama.cpp | Porta 8080 | Descarrega um modelo residente no modo router |
+| Docker Model Runner | Porta 12434 | Usa a API TCP local para selecionar o modelo e o backend |
+| InvokeAI | Porta 9090 | Limpa os modelos fora de uso do cache de RAM e VRAM se a fila padrão estiver vazia |
 
-Para alterar portas, edite `ollamaPort`, `comfyPort` ou `strataPort`. Zero ativa a descoberta do Strata. As consultas de modelos são limitadas a 127.0.0.1, sem proxy ou redirecionamentos. O ComfyUI oferece o cache inteiro e não informa quais pesos estão residentes nessa consulta. Uma fila pode mudar entre verificação e envio. Em outros motores uma geração pode ser interrompida. O próprio sistema e outros apps também ocupam VRAM. O resultado não garante uma quantidade de memória livre.
+Para alterar portas, edite `ollamaPort`, `comfyPort`, `strataPort`, `lmStudioPort`, `llamaPort`, `dockerModelPort`, `invokePort` e `openWebUIPort` no JSON. Zero ativa a descoberta do Strata. As consultas de modelos são limitadas a 127.0.0.1, sem proxy ou redirecionamentos. O ComfyUI oferece o cache inteiro e não informa quais pesos estão residentes nessa consulta. Uma fila pode mudar entre verificação e envio. Em outros motores uma geração pode ser interrompida. O próprio sistema e outros apps também ocupam VRAM. O resultado não garante uma quantidade de memória livre.
 
 ### Basalt Desktop
 

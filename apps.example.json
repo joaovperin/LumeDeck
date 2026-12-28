@@ -2,6 +2,11 @@
   "ollamaPort": 11434,
   "comfyPort": 8188,
   "strataPort": 0,
+  "lmStudioPort": 1234,
+  "llamaPort": 8080,
+  "dockerModelPort": 12434,
+  "invokePort": 9090,
+  "openWebUIPort": 3000,
   "apps": [
     {
       "name": "Ollama",
