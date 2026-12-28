@@ -208,6 +208,10 @@ public partial class Deck {
 #else
         bool smoke=false;
 #endif
+#if RELEASE
+        if(args.Length>0 && args[0]=="--verify-update-check")
+            return args.Length==2?Updates.VerifyUpdateCheck(args[1]):10;
+#endif
         if(args.Length>0 && args[0]=="--apply")return Updates.Apply(args);
         bool portable=args.Contains("--portable");
         string root=portable ? Path.Combine(Updates.Folder,"profile") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LumeDeck");

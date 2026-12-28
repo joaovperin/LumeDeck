@@ -72,10 +72,12 @@ O cliente exige HTTPS, nome, tamanho, versão interna, arquitetura e o SHA-256 f
 
 Para testar isoladamente, abra com `--portable` em uma pasta separada. O perfil ficará na subpasta `profile`. Os builds locais comuns e os testes não consultam o GitHub. Use `.\build.ps1 -Release` para habilitar o canal. O workflow publica o arquivo LumeDeck-windows-x64.exe após testes e verificação do rascunho. Incremente VERSION a cada push na main e mantenha RELEASE.md atualizado.
 
+Para validar o HTTPS do executável, rode `.\tests\CheckRelease.ps1 -Executable .\bin\LumeDeck.exe -ExpectedTag v1.0.5` após o build de release. Substitua a tag pela última estável publicada. O teste executa o binário em um processo próprio com `--verify-update-check`, confere os metadados do artefato e encerra sem mostrar a interface, alterar o perfil ou baixar atualizações. O fluxo de publicação repete o teste com o arquivo verificado do rascunho. A primeira publicação de um canal sem releases anteriores não tem uma tag para comparar.
+
 ### Iniciar com o Windows
 
 Na engrenagem, marque **Iniciar com o Windows** para abrir na bandeja no login. A opção começa desligada. A ação cria o atalho LumeDeck.lnk na pasta Inicializar do usuário atual. Desmarcar remove somente o atalho dessa instalação. Se mover o programa, desative a opção antes e reative no novo local.
 
 **Liberar VRAM** mostra uma barra animada enquanto consulta os serviços e envia os pedidos confirmados. Ao ocultar a janela a animação é suspensa.
 
-**Compatibilidade da primeira versão.** Para testar a passagem da 1.0.0 para a 1.0.1 em PCs com TLS legado do .NET, coloque [LumeDeck-windows-x64.exe.config](assets/LumeDeck-windows-x64.exe.config) ao lado do executável da 1.0.0, mantendo os nomes. A versão 1.0.1 seleciona o protocolo do Windows diretamente. O ajuste é local ao app.
+**Recuperação de versões anteriores à 1.0.6.** Se a consulta falhar, baixe o executável x64 da [release estável](https://github.com/joaovperin/LumeDeck/releases/latest), use **Sair** na bandeja e guarde uma cópia do executável atual. Coloque o novo arquivo no mesmo local e com o mesmo nome. Preserve a pasta de perfil e os argumentos do atalho. Volte a abrir e use **Verificar atualizações**. A partir da 1.0.6 o executável declara .NET Framework 4.8 e usa o TLS do Windows sem precisar de um arquivo de configuração auxiliar.

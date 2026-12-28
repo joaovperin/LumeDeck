@@ -5,6 +5,12 @@ using System.Net;
 namespace LumeDeck {
 public partial class Deck {
     void TestUpdates() {
+        Check(AppDomain.CurrentDomain.SetupInformation.TargetFrameworkName==".NETFramework,Version=v4.8" &&
+            ServicePointManager.SecurityProtocol==SecurityProtocolType.SystemDefault,"Processo .NET 4.8 usa TLS do Windows");
+        Check(Updates.CheckError(new ArgumentException("test","sslProtocolType")).Contains("TLS") &&
+            Updates.CheckError(new WebException("test",WebExceptionStatus.SecureChannelFailure)).Contains("TLS") &&
+            Updates.CheckError(new WebException("test",WebExceptionStatus.Timeout)).Contains("demorou"),
+            "Diagnóstico de TLS e tempo limite");
         var version=new Version("1.0.9");
         var asset=new ReleaseFile{name=Updates.Asset,state="uploaded",digest="sha256:"+new string('1',64),size=99000};
         var r=new Channel{draft=false,prerelease=false,assets=new[]{asset}};
@@ -36,6 +42,12 @@ public partial class Deck {
         Check(requests==1 && offer.tag_name=="v99.0.0","Verificação sem baixar executável");
         try {Updates.Download(offer,fetch);throw new Exception("Hash aceito");}
         catch(InvalidDataException){Check(requests==2,"Download explícito recusa arquivo adulterado");}
+        Check(Updates.VerifyUpdateCheck("v99.0.0",fetch)==0 && requests==3 &&
+            Updates.VerifyUpdateCheck("v98.0.0",fetch)==12 && requests==4,
+            "Diagnóstico confere a tag sem baixar o executável");
+        Check(Updates.VerifyUpdateCheck("v99.0.0",(url,n)=>{throw new WebException();})==14 &&
+            Updates.VerifyUpdateCheck("v99.0.0",(url,n)=>System.Text.Encoding.UTF8.GetBytes("{\"tag_name\":\"v99.0.0\"}"))==13,
+            "Diagnóstico recusa falha de rede e release sem artefato");
         try {Updates.CheckLatest((url,n)=>{throw new WebException();});throw new Exception("Rede");}
         catch(WebException){Check(true,"Falha de rede");}
         string path=Path.GetTempFileName();

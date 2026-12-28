@@ -58,6 +58,10 @@ Assert-Executable $exe
 $hash=(Get-FileHash $exe -Algorithm SHA256).Hash
 if($a.digest -ne "sha256:$hash" -or $a.size -ne (Get-Item $exe).Length){throw 'Downloaded file does not match digest'}
 if((Test-Path $path) -and (Get-FileHash $path).Hash -ne $hash){throw 'Local artifact differs from download'}
+if($stable.Count) {
+    # Run the verified draft as its own .NET process, without the publishing token.
+    & .\tests\CheckRelease.ps1 -Executable $exe -ExpectedTag $last.tag_name
+}
 Invoke-GitHubCli release edit $tag --draft=false --latest
 $ref=Invoke-GitHubCli api "repos/$repo/git/ref/tags/$tag" | ConvertFrom-Json
 if($ref.object.sha -ne $sha){throw 'Tag does not match event'}

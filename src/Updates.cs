@@ -32,8 +32,7 @@ public static partial class Updates {
             && new[]{"api.github.com","github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"}.Contains(u.Host);
     }
     static byte[] Fetch(string url,int limit) {
-        // Framework csc defaults to legacy TLS. Let modern Windows choose its protocol.
-        ServicePointManager.SecurityProtocol=SecurityProtocolType.SystemDefault;
+        // The entry assembly targets .NET Framework 4.8. Windows selects TLS.
         var uri=new Uri(url);var time=Stopwatch.StartNew();
         for(int i=0;i<4;i++) {
             if(!Allowed(uri) || time.ElapsedMilliseconds>30000)throw new IOException();
@@ -76,13 +75,48 @@ public static partial class Updates {
             a.Version.ToString(3)==version.ToString(3) && a.Version.Revision==0;
     }
     public class Package {public string helper,token,hash;public Version version;}
-    public static Channel CheckLatest(Func<string,int,byte[]> fetch=null) {
+    static Channel ReadLatest(Func<string,int,byte[]> fetch) {
         if(fetch==null)fetch=Fetch;
         var raw=fetch("https://api.github.com/repos/"+Repo+"/releases/latest",1024*1024);
         var r=new JavaScriptSerializer().Deserialize<Channel>(Encoding.UTF8.GetString(raw));
         if(r==null || String.IsNullOrEmpty(r.tag_name))throw new InvalidDataException();
+        return r;
+    }
+    public static Channel CheckLatest(Func<string,int,byte[]> fetch=null) {
+        var r=ReadLatest(fetch);
         if(Choose(r,Current)==null || (File.Exists(Self+".failed") && File.ReadAllText(Self+".failed")==r.tag_name))return null;
         return r;
+    }
+    // Run in the release process before single-instance handling. Metadata only.
+    internal static int VerifyUpdateCheck(string expectedTag,Func<string,int,byte[]> fetch=null) {
+        if(AppDomain.CurrentDomain.SetupInformation.TargetFrameworkName!=".NETFramework,Version=v4.8")return 11;
+        try {
+            var r=ReadLatest(fetch);
+            if(r.tag_name!=expectedTag)return 12;
+            return Choose(r,new Version(0,0,0))!=null?0:13;
+        } catch(Exception) {return 14;}
+    }
+    internal static string CheckError(Exception error) {
+        var web=error as WebException;
+        if(web!=null) {
+            var response=web.Response as HttpWebResponse;
+            if(response!=null) {
+                using(response) {
+                    if((int)response.StatusCode==429 || response.Headers["X-RateLimit-Remaining"]=="0")
+                        return "Limite de consultas do GitHub atingido. Tente novamente mais tarde.";
+                    return "O GitHub respondeu com HTTP "+(int)response.StatusCode+". Tente novamente mais tarde.";
+                }
+            }
+            if(web.Status==WebExceptionStatus.Timeout)return "O GitHub demorou para responder. Tente novamente.";
+            if(web.Status==WebExceptionStatus.SecureChannelFailure || web.Status==WebExceptionStatus.TrustFailure)
+                return "Falha na conexão segura (TLS) com o GitHub. Confira a data e os certificados do Windows.";
+            return "Não foi possível acessar o GitHub. Confira a conexão e tente novamente.";
+        }
+        var argument=error.GetBaseException() as ArgumentException;
+        if(argument!=null && argument.ParamName=="sslProtocolType")
+            return "Falha de configuração TLS do aplicativo. Baixe a versão mais recente pelo GitHub Releases.";
+        if(error is InvalidDataException)return "O GitHub retornou dados de versão inválidos.";
+        return "Não foi possível verificar a atualização. Tente novamente.";
     }
     public static Package Download(Channel r,Func<string,int,byte[]> fetch=null) {
         var file=Choose(r,Current);

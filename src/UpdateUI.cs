@@ -55,8 +55,8 @@ public partial class Deck {
                 SetStatus("Versão "+notified+" disponível em Configurações.");
                 tray.ShowBalloonTip(5000,"LumeDeck "+notified,"Abra Configurações para atualizar quando quiser.",System.Windows.Forms.ToolTipIcon.Info);
             }
-        } catch(Exception) {
-            updateMessage="Não foi possível consultar o GitHub. Tente novamente.";
+        } catch(Exception ex) {
+            updateMessage=Updates.CheckError(ex);
             if(available!=null)updateMessage+=" Última versão encontrada: "+available.tag_name+".";
         } finally {checking=false;updateChanged();}
     }
