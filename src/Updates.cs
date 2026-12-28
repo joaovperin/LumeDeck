@@ -76,18 +76,27 @@ public static partial class Updates {
             a.Version.ToString(3)==version.ToString(3) && a.Version.Revision==0;
     }
     public class Package {public string helper,token,hash;public Version version;}
-    public static Package Download(Func<string,int,byte[]> fetch=null) {
+    public static Channel CheckLatest(Func<string,int,byte[]> fetch=null) {
         if(fetch==null)fetch=Fetch;
         var raw=fetch("https://api.github.com/repos/"+Repo+"/releases/latest",1024*1024);
         var r=new JavaScriptSerializer().Deserialize<Channel>(Encoding.UTF8.GetString(raw));
+        if(r==null || String.IsNullOrEmpty(r.tag_name))throw new InvalidDataException();
+        if(Choose(r,Current)==null || (File.Exists(Self+".failed") && File.ReadAllText(Self+".failed")==r.tag_name))return null;
+        return r;
+    }
+    public static Package Download(Channel r,Func<string,int,byte[]> fetch=null) {
         var file=Choose(r,Current);
-        if(file==null || (File.Exists(Self+".failed") && File.ReadAllText(Self+".failed")==r.tag_name))return null;
+        if(file==null)throw new InvalidDataException();
+        if(fetch==null)fetch=Fetch;
         var exe=fetch(file.browser_download_url,(int)file.size);
         if(!Matches(exe,file))throw new InvalidDataException();
         var p=new Package {token=Guid.NewGuid().ToString("N"),hash=file.digest.Substring(7),version=Version.Parse(r.tag_name.Substring(1))};
         p.helper=Path.Combine(Folder,".lumedeck-"+p.token+".exe");
-        using(var output=new FileStream(p.helper,FileMode.CreateNew,FileAccess.Write,FileShare.None))output.Write(exe,0,exe.Length);
-        if(!Valid(p.helper,p.version)) {File.Delete(p.helper);throw new InvalidDataException();}
+        var output=new FileStream(p.helper,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+        try {
+            using(output)output.Write(exe,0,exe.Length);
+            if(!Valid(p.helper,p.version))throw new InvalidDataException();
+        } catch {File.Delete(p.helper);throw;}
         return p;
     }
 }

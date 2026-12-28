@@ -1,1 +1,3 @@
-﻿- Corrigido o menu de três pontos dos atalhos. As opções de editar, mover e remover agora aparecem com texto legível e acentuação correta no lugar dos quadradinhos.
+﻿- Verifique atualizações nas configurações ou na bandeja. A versão instalada aparece no menu da bandeja.
+- A partir da 1.0.3, o aviso de nova versão aguarda sua escolha. Só o botão Atualizar e reiniciar baixa e instala a atualização. Clientes anteriores ainda podem instalar esta versão automaticamente.
+- Adicione atalhos a partir de aplicativos em execução. Busque pelo nome e filtre por janela aberta, segundo plano ou todos.

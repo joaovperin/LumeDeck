@@ -11,7 +11,10 @@ namespace LumeDeck {
 public partial class Deck {
     readonly DispatcherTimer poll=new DispatcherTimer{Interval=TimeSpan.FromHours(6)};
     bool checking,portable;
-    Updates.Package pending;
+    Channel available;
+    string notified;
+    event Action updateChanged=delegate{};
+    bool updatesEnabled=false;
     string updateMessage="Atualizações desativadas nesta compilação local.";
     public static bool CanRestart(bool busy,bool dialog,bool modified) {return !busy && !dialog && !modified;}
     bool Busy() {
@@ -31,31 +34,57 @@ public partial class Deck {
                 Thread.Sleep(800);File.Delete(Path.Combine(Updates.Folder,".lumedeck-"+token+".exe"));break;
             } catch(IOException){}catch(UnauthorizedAccessException){}});
         }
+        updatesEnabled=true;
         poll.Tick+=(s,e)=>CheckUpdate();poll.Start();
         CheckUpdate();
 #endif
     }
     async void CheckUpdate() {
-        if(checking||exiting||test)return;
+        if(!updatesEnabled||checking||exiting||test)return;
         checking=true;
         try {
             updateMessage="Procurando uma nova versão…";
-            if(pending==null)pending=await Task.Run(()=>Updates.Download());
-            if(pending==null){updateMessage="Nenhuma atualização aplicável. Verificação a cada 6 horas.";return;}
-            updateMessage="Atualização "+pending.version+" disponível. Aguardando o app ficar livre.";
-            while(!exiting && Busy())await Task.Delay(2500);
+            updateChanged();
+            available=await Task.Run(()=>Updates.CheckLatest());
             if(exiting)return;
-            string note="Atualizando para "+pending.version+". O LumeDeck será reaberto.";
-            SetStatus(note);tray.ShowBalloonTip(4000,"LumeDeck",note,System.Windows.Forms.ToolTipIcon.Info);
-            await Task.Delay(4500);
-            while(!exiting && Busy())await Task.Delay(2500);
-            if(exiting)return;
-            if(Updates.StartHelper(pending,!win.IsVisible,portable)){poll.Stop();Quit();}
-            else throw new IOException();
+            TrayMenu();
+            if(available==null){updateMessage="Nenhuma atualização aplicável. Verificação a cada 6 horas.";return;}
+            updateMessage="Versão "+available.tag_name+" disponível. Você escolhe quando baixar e reiniciar.";
+            if(notified!=available.tag_name) {
+                notified=available.tag_name;
+                SetStatus("Versão "+notified+" disponível em Configurações.");
+                tray.ShowBalloonTip(5000,"LumeDeck "+notified,"Abra Configurações para atualizar quando quiser.",System.Windows.Forms.ToolTipIcon.Info);
+            }
         } catch(Exception) {
-            updateMessage="Atualização indisponível. Nova tentativa em até 6 horas.";
-            if(pending!=null && !exiting)SetStatus(updateMessage);
-        } finally {checking=false;}
+            updateMessage="Não foi possível consultar o GitHub. Tente novamente.";
+            if(available!=null)updateMessage+=" Última versão encontrada: "+available.tag_name+".";
+        } finally {checking=false;updateChanged();}
+    }
+    async void InstallUpdate() {
+        if(!updatesEnabled||checking||exiting||test||available==null)return;
+        if(Busy()){Info("Atualização adiada","Termine as operações e confira o JSON antes de tentar novamente.");return;}
+        var release=available;
+        Updates.Package pkg=null;
+        checking=true;
+        try {
+            updateMessage="Baixando e verificando "+release.tag_name+"…";
+            SetStatus(updateMessage);updateChanged();
+            pkg=await Task.Run(()=>Updates.Download(release));
+            if(exiting)return;
+            if(Busy()){
+                updateMessage="Atualização adiada. Conclua as operações e tente novamente.";
+                SetStatus(updateMessage);return;
+            }
+            if(!Updates.StartHelper(pkg,!win.IsVisible,portable))throw new IOException();
+            pkg=null;
+            poll.Stop();Quit();
+        } catch(Exception) {
+            updateMessage="Falha ao atualizar para "+release.tag_name+". Tente novamente em Configurações.";
+            if(!exiting)SetStatus(updateMessage);
+        } finally {
+            if(pkg!=null)try{File.Delete(pkg.helper);}catch(IOException){}catch(UnauthorizedAccessException){}
+            checking=false;updateChanged();
+        }
     }
 }
 }

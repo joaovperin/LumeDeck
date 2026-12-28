@@ -54,7 +54,9 @@ public partial class Deck {
                 target.Text=dialog.FileName;
                 if(String.IsNullOrWhiteSpace(name.Text))name.Text=Path.GetFileNameWithoutExtension(target.Text);
             }
-        });pick.Margin=Gap(0,6);pick.HorizontalAlignment=HorizontalAlignment.Left; panel.Children.Add(pick);
+        });
+        var sources=new StackPanel{Orientation=Orientation.Horizontal,Margin=Gap(0,6)};
+        sources.Children.Add(pick);panel.Children.Add(sources);
         var args=Field(panel,"Argumentos opcionais",item.arguments);
         var folder=Field(panel,"Pasta de trabalho opcional",item.folder);
         var warning=Hint("");warning.Foreground=C("#F4A397");panel.Children.Add(warning);
@@ -67,12 +69,29 @@ public partial class Deck {
             }
             return Change(c=>{if(add)c.apps.Add(candidate);else c.apps[c.apps.IndexOf(original)]=candidate;});
         });
+        var running=ButtonFor("Apps em execução…",()=>{
+            var chosen=PickRunning(d);
+            if(chosen==null)return;
+            target.Text=chosen.Path;
+            if(String.IsNullOrWhiteSpace(name.Text))name.Text=chosen.Name;
+        });
+        running.Margin=Gap(8);sources.Children.Add(running);
         d.Loaded+=(s,e)=>name.Focus();d.ShowDialog();
     }
-    void Settings() {
+    void Settings(bool checkNow=false) {
         var panel=new StackPanel();
         panel.Children.Add(Text("LumeDeck  ·  v"+Updates.Current,16,"#BDA9FF",true));
-        panel.Children.Add(Hint(updateMessage));
+        var message=Hint(updateMessage);panel.Children.Add(message);
+        var controls=new WrapPanel{Margin=Gap(0,0,0,12)};
+        var check=ButtonFor("Verificar atualizações",CheckUpdate);
+        var install=new Button{Content="Atualizar e reiniciar",Style=(Style)win.Resources["Primary"],Margin=Gap(8)};
+        controls.Children.Add(check);controls.Children.Add(install);panel.Children.Add(controls);
+        Action refresh=()=>{
+            message.Text=updateMessage;
+            check.IsEnabled=updatesEnabled && !checking;
+            install.Visibility=available==null?Visibility.Collapsed:Visibility.Visible;
+            install.IsEnabled=!checking;
+        };
         StartupOption(panel);
         panel.Children.Add(Hint("O arquivo é local e contém seus atalhos e preferências. Altere o JSON e clique em Recarregar para aplicar."));
         var pathBox=new TextBox{Text=configPath,IsReadOnly=true,TextWrapping=TextWrapping.Wrap};panel.Children.Add(pathBox);
@@ -88,7 +107,15 @@ public partial class Deck {
         panel.Children.Add(quit);
         var dialog=Popup("Configurações",panel,null,null);
         quit.Click+=(s,e)=>dialog.Close();
-        dialog.ShowDialog();
+        bool requested=false;
+        install.Click+=(s,e)=>{requested=true;dialog.Close();};
+        updateChanged+=refresh;
+        try {
+            refresh();
+            if(checkNow && available==null)CheckUpdate();
+            dialog.ShowDialog();
+        } finally {updateChanged-=refresh;}
+        if(requested)InstallUpdate();
     }
     async void Discover(bool initial) {
         if(scanning) return;

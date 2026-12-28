@@ -45,6 +45,17 @@ public partial class Deck {
         string file=Path.Combine(Path.GetTempPath(),"LumeDeck-"+Guid.NewGuid().ToString("N")+".json");
         try {
             TestUpdates();
+            var running=RunningApp.Merge(new[]{
+                new RunningApp{Name="Editor",Path=@"C:\Editor.exe"},
+                new RunningApp{Name="Editor",Path=@"C:\EDITOR.exe",Windowed=true},
+                new RunningApp{Name="Servidor",Path=@"C:\Servidor.exe"}
+            });
+            Check(running.Count==2 && running[0].Windowed,"Um item por caminho, priorizando a janela");
+            Check(running.Count(a=>a.Matches("",null))==2 && running.Count(a=>a.Matches(" edit ",true))==1 &&
+                running.Count(a=>a.Matches("SERV",false))==1 && running.All(a=>!a.Matches("edit",false)),"Filtros de apps em execução");
+            Check(RunningApp.Snapshot().All(a=>!String.IsNullOrWhiteSpace(a.Path)),"Lista de processos locais");
+            var picker=RunningPicker(running,app=>{});
+            Picture("running",(FrameworkElement)picker.Content,488,585);
             Check(LoginArguments(false)=="--tray" && LoginArguments(true)=="--tray --portable","Inicialização na bandeja");
             LoadingModels("Consultando…");
             Check(!El<Button>("FreeBtn").IsEnabled && El<StackPanel>("FreeBusy").Visibility==Visibility.Visible,"Loader durante consulta");

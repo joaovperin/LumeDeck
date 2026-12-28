@@ -17,6 +17,7 @@ Para iniciar na bandeja, use `LumeDeck.exe --tray`. Abrir o executável outra ve
 
 - Na primeira execução, a detecção local procura programas conhecidos em Aplicativos do Windows, menu Iniciar, pastas de instalação e PATH. Ela cria a lista de atalhos sem executar os destinos.
 - Use **Detectar apps** para revisar descobertas posteriores. **Adicionar** aceita executáveis, atalhos, arquivos CMD/BAT e links HTTP(S). Use **•••** para mover, editar ou remover um atalho. A remoção pede confirmação e preserva o aplicativo instalado.
+- Em **Adicionar → Apps em execução**, busque por nome e filtre por **Todos**, **Com janela** ou **Segundo plano**. A lista lê os executáveis acessíveis da sessão atual ao abrir ou atualizar. Processos do mesmo caminho aparecem juntos e basta um ter janela principal para o grupo aparecer em **Com janela**. A seleção preenche o caminho sem copiar argumentos do processo. Confira o atalho antes de clicar em **Salvar**.
 - Para uma ferramenta de terminal, escolha o executável ou script, use a categoria Terminal e informe uma pasta de trabalho. Se não informar a pasta, o launcher usa o diretório pessoal. Uma CLI que encerra logo após a execução pode fechar a janela do console.
 - Execute apenas atalhos e argumentos confiáveis. Clicar em um app o abre imediatamente. O launcher não solicita elevação.
 
@@ -52,7 +53,7 @@ O código está em `src`. O ícone pode ser regenerado com `assets\GenerateIcon.
 
 ## Versões e atualizações
 
-O executável de release para Windows x64 consulta a última versão estável de [joaovperin/LumeDeck](https://github.com/joaovperin/LumeDeck/releases) na abertura e a cada seis horas. Confira a versão no título e nas configurações. O app avisa e reinicia sozinho quando estiver livre. Durante edições, consultas de modelos ou mudanças externas pendentes no JSON, o reinício aguarda. O modo de bandeja e o perfil são mantidos.
+O executável de release para Windows x64 consulta os metadados da última versão estável de [joaovperin/LumeDeck](https://github.com/joaovperin/LumeDeck/releases) na abertura e a cada seis horas. Veja a versão no título, nas configurações e no menu da bandeja. Use **Verificar atualizações** nas configurações ou na bandeja para consultar agora. A partir da 1.0.3, o aviso pode ser ignorado. Somente **Atualizar e reiniciar** baixa e instala a nova versão. Se houver uma tarefa em andamento ou alterações externas no JSON, conclua a tarefa ou recarregue o arquivo e tente novamente. As versões anteriores ainda podem instalar a 1.0.3 automaticamente.
 
 O cliente exige HTTPS, nome, tamanho, versão interna, arquitetura e o SHA-256 fornecido pelo GitHub. A distribuição confia no repositório e no GitHub. O projeto ainda não usa assinatura Authenticode. Sem rede, com limites da API ou sem acesso de escrita, o aplicativo mantém a instalação atual. Use uma pasta gravável pelo usuário. O executável anterior fica ao lado do atual com sufixo `.bak`. Se o novo processo encerrar antes de confirmar a inicialização, o auxiliar tenta restaurar o anterior e registra a versão em `.failed`. Para recuperação manual, encerre o app pela bandeja, preserve a cópia atual e restaure o backup para o nome original. Em caso de demora o auxiliar não encerra um processo ativo.
 

@@ -23,7 +23,20 @@ public partial class Deck {
         Check(!Updates.Matches(data,asset),"Hash divergente");
         Check(!Updates.Allowed(new Uri("https://github.com.example.org/"))&&!Updates.Allowed(new Uri("http://github.com")),"Origem inválida");
         Check(!CanRestart(true,false,false)&&!CanRestart(false,true,false)&&!CanRestart(false,false,true)&&CanRestart(false,false,false),"Adiar reinício");
-        try {Updates.Download((url,n)=>{throw new WebException();});throw new Exception("Rede");}
+        select("99.0.0");
+        var metadata=System.Text.Encoding.UTF8.GetBytes(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(r));
+        int requests=0;
+        Func<string,int,byte[]> fetch=(url,n)=>{
+            requests++;
+            if(url.EndsWith("/releases/latest"))return metadata;
+            if(url==asset.browser_download_url)return data;
+            throw new Exception("URL inesperada");
+        };
+        var offer=Updates.CheckLatest(fetch);
+        Check(requests==1 && offer.tag_name=="v99.0.0","Verificação sem baixar executável");
+        try {Updates.Download(offer,fetch);throw new Exception("Hash aceito");}
+        catch(InvalidDataException){Check(requests==2,"Download explícito recusa arquivo adulterado");}
+        try {Updates.CheckLatest((url,n)=>{throw new WebException();});throw new Exception("Rede");}
         catch(WebException){Check(true,"Falha de rede");}
         string path=Path.GetTempFileName();
         try {File.WriteAllText(path,"novo");File.WriteAllText(path+".bak","antigo");Updates.RestoreBackup(path,path+".bak");Check(File.ReadAllText(path)=="antigo","Reversão");}

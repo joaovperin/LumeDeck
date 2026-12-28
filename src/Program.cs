@@ -62,7 +62,7 @@ public partial class Deck {
         };
         win.Closing+=(s,e)=>{if(!exiting){e.Cancel=true;win.Hide();}};
         if(!smoke) {
-            tray=new Forms.NotifyIcon{Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),Text="LumeDeck",Visible=true};
+            tray=new Forms.NotifyIcon{Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),Text="LumeDeck v"+Updates.Current,Visible=true};
             tray.MouseClick+=(s,e)=>{if(e.Button==Forms.MouseButtons.Left)Restore();};
         }
         Select(false);
@@ -135,11 +135,15 @@ public partial class Deck {
         if(tray==null)return;
         var previous=tray.ContextMenuStrip;
         var menu=new Forms.ContextMenuStrip{ShowImageMargin=false};
+        menu.Items.Add("LumeDeck  ·  v"+Updates.Current).Enabled=false;
+        menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Abrir LumeDeck",null,(s,e)=>Restore());
         var shortcuts=new Forms.ToolStripMenuItem("Aplicativos");
         foreach(var item in config.apps)shortcuts.DropDownItems.Add(item.name.Replace("&","&&"),null,(s,e)=>Launch(item));
         shortcuts.Enabled=shortcuts.DropDownItems.Count>0;menu.Items.Add(shortcuts);
         menu.Items.Add("Liberar VRAM…",null,(s,e)=>win.Dispatcher.BeginInvoke(new Action(Manage)));
+        menu.Items.Add(available==null?"Verificar atualizações…":"Atualização "+available.tag_name+" disponível…",null,
+            (s,e)=>win.Dispatcher.BeginInvoke(new Action(()=>{if(!win.IsEnabled)return;Restore();Settings(true);})));
         menu.Items.Add(new Forms.ToolStripSeparator());menu.Items.Add("Sair",null,(s,e)=>Quit());
         tray.ContextMenuStrip=menu;if(previous!=null)previous.Dispose();
     }
