@@ -40,7 +40,7 @@ function Assert-Executable([string]$file) {
 if(!$same) {
     Invoke-GitHubCli release create $tag --draft --target $sha --title "LumeDeck $version" --notes-file RELEASE.md
 }
-$draft=Invoke-GitHubCli release view $tag --json databaseId,isDraft,targetCommitish,assets | ConvertFrom-Json
+$draft=Invoke-GitHubCli release view $tag --json 'databaseId,isDraft,targetCommitish,assets' | ConvertFrom-Json
 if(!$draft.isDraft -or $draft.targetCommitish -ne $sha){throw 'Unexpected draft'}
 if(!$draft.assets.Count) {
     & .\build.ps1 -Release -Version $version
