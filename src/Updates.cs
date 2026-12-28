@@ -32,6 +32,8 @@ public static partial class Updates {
             && new[]{"api.github.com","github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"}.Contains(u.Host);
     }
     static byte[] Fetch(string url,int limit) {
+        // Framework csc defaults to legacy TLS. Let modern Windows choose its protocol.
+        ServicePointManager.SecurityProtocol=SecurityProtocolType.SystemDefault;
         var uri=new Uri(url);var time=Stopwatch.StartNew();
         for(int i=0;i<4;i++) {
             if(!Allowed(uri) || time.ElapsedMilliseconds>30000)throw new IOException();

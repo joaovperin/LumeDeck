@@ -98,7 +98,13 @@
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <DockPanel Margin="0,0,0,13">
         <Button Name="FreeBtn" DockPanel.Dock="Right" FontSize="13" Padding="13,7" Foreground="#7BE4C6" Background="#142C2B" BorderBrush="#25504A">
-          <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="Liberar VRAM"/></StackPanel>
+          <Grid MinWidth="109">
+            <StackPanel Name="FreeIdle" Orientation="Horizontal" HorizontalAlignment="Center"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="Liberar VRAM"/></StackPanel>
+            <StackPanel Name="FreeBusy" Visibility="Collapsed" HorizontalAlignment="Center">
+              <TextBlock Name="FreeLabel" FontSize="12" HorizontalAlignment="Center"/>
+              <ProgressBar Name="FreeProgress" Height="3" Width="102" BorderThickness="0" Foreground="#74F8CD" Background="#254943"/>
+            </StackPanel>
+          </Grid>
         </Button>
         <StackPanel Orientation="Horizontal">
           <Ellipse Name="Dot" Width="7" Height="7" Fill="#6CE4BB" Margin="1,0,9,0"/>

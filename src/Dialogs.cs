@@ -73,6 +73,7 @@ public partial class Deck {
         var panel=new StackPanel();
         panel.Children.Add(Text("LumeDeck  ·  v"+Updates.Current,16,"#BDA9FF",true));
         panel.Children.Add(Hint(updateMessage));
+        StartupOption(panel);
         panel.Children.Add(Hint("O arquivo é local e contém seus atalhos e preferências. Altere o JSON e clique em Recarregar para aplicar."));
         var pathBox=new TextBox{Text=configPath,IsReadOnly=true,TextWrapping=TextWrapping.Wrap};panel.Children.Add(pathBox);
         var row=new StackPanel{Orientation=Orientation.Horizontal,Margin=Gap(0,12,0,16)};
@@ -113,13 +114,22 @@ public partial class Deck {
         } catch(Exception ex) {SetStatus("Falha na busca: "+ex.Message);}
         finally {scanning=false; button.IsEnabled=true;}
     }
+    void LoadingModels(string caption) {
+        bool busy=caption!=null;
+        El<Button>("FreeBtn").IsEnabled=!busy;
+        El<StackPanel>("FreeIdle").Visibility=busy?Visibility.Collapsed:Visibility.Visible;
+        El<StackPanel>("FreeBusy").Visibility=busy?Visibility.Visible:Visibility.Collapsed;
+        El<TextBlock>("FreeLabel").Text=caption??"";
+        El<ProgressBar>("FreeProgress").IsIndeterminate=busy && win.IsVisible;
+    }
     async void Manage() {
         if(managing)return;
         Restore();managing=true;
-        var button=El<Button>("FreeBtn");button.IsEnabled=false;
+        LoadingModels("Consultando…");
         SetStatus("Consultando modelos locais…");
         try {
             var scan=await Task.Run(()=>new Models().Inspect(config));
+            LoadingModels(null);
             if(exiting)return;
             SetStatus(String.Join("   ·   ",scan.status));
             if(!win.IsVisible)return;
@@ -142,12 +152,14 @@ public partial class Deck {
             string list=String.Join("\n",targets.Select(t=>"• "+t.engine+" — "+t.model));
             if(!Confirm("Confirmar descarregamento",list+"\n\nUma geração em curso pode ser interrompida. A próxima solicitação pode exigir uma recarga. Os arquivos serão preservados.","Descarregar"))return;
             SetStatus("Enviando solicitações aos serviços locais…");
+            LoadingModels("Liberando…");
             var reports=await Task.Run(()=>targets.Select(t=>t.engine+" · "+t.model+"\n"+new Models().Release(t)).ToArray());
+            LoadingModels(null);
             if(exiting)return;
             SetStatus("Solicitações concluídas. Confira o uso de VRAM.");
             if(win.IsVisible)Info("Resultado",String.Join("\n\n",reports));
         } catch(Exception ex) {SetStatus("Falha na consulta: "+ex.Message);}
-        finally{button.IsEnabled=true;managing=false;}
+        finally{LoadingModels(null);managing=false;}
     }
 }
 }

@@ -57,6 +57,7 @@ public partial class Deck {
         win.StateChanged+=(s,e)=>{if(win.WindowState==WindowState.Minimized)win.Hide();};
         win.IsVisibleChanged+=(s,e)=>{
             if(test)return;
+            El<ProgressBar>("FreeProgress").IsIndeterminate=win.IsVisible && El<StackPanel>("FreeBusy").Visibility==Visibility.Visible;
             if(win.IsVisible) {timer.Start();Sample();} else timer.Stop();
         };
         win.Closing+=(s,e)=>{if(!exiting){e.Cancel=true;win.Hide();}};

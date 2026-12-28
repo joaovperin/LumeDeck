@@ -57,3 +57,11 @@ O executável de release para Windows x64 consulta a última versão estável de
 O cliente exige HTTPS, nome, tamanho, versão interna, arquitetura e o SHA-256 fornecido pelo GitHub. A distribuição confia no repositório e no GitHub. O projeto ainda não usa assinatura Authenticode. Sem rede, com limites da API ou sem acesso de escrita, o aplicativo mantém a instalação atual. Use uma pasta gravável pelo usuário. O executável anterior fica ao lado do atual com sufixo `.bak`. Se o novo processo encerrar antes de confirmar a inicialização, o auxiliar tenta restaurar o anterior e registra a versão em `.failed`. Para recuperação manual, encerre o app pela bandeja, preserve a cópia atual e restaure o backup para o nome original. Em caso de demora o auxiliar não encerra um processo ativo.
 
 Para testar isoladamente, abra com `--portable` em uma pasta separada. O perfil ficará na subpasta `profile`. Os builds locais comuns e os testes não consultam o GitHub. Use `.\build.ps1 -Release` para habilitar o canal. O workflow publica o arquivo LumeDeck-windows-x64.exe após testes e verificação do rascunho. Incremente VERSION a cada push na main e mantenha RELEASE.md atualizado.
+
+### Iniciar com o Windows
+
+Na engrenagem, marque **Iniciar com o Windows** para abrir na bandeja no login. A opção começa desligada. A ação cria o atalho LumeDeck.lnk na pasta Inicializar do usuário atual. Desmarcar remove somente o atalho dessa instalação. Se mover o programa, desative a opção antes e reative no novo local.
+
+**Liberar VRAM** mostra uma barra animada enquanto consulta os serviços e envia os pedidos confirmados. Ao ocultar a janela a animação é suspensa.
+
+**Compatibilidade da primeira versão.** Para testar a passagem da 1.0.0 para a 1.0.1 em PCs com TLS legado do .NET, coloque [LumeDeck-windows-x64.exe.config](assets/LumeDeck-windows-x64.exe.config) ao lado do executável da 1.0.0, mantendo os nomes. A versão 1.0.1 seleciona o protocolo do Windows diretamente. O ajuste é local ao app.

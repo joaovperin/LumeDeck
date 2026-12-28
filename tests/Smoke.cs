@@ -23,6 +23,11 @@ public partial class Deck {
         string file=Path.Combine(Path.GetTempPath(),"LumeDeck-"+Guid.NewGuid().ToString("N")+".json");
         try {
             TestUpdates();
+            Check(LoginArguments(false)=="--tray" && LoginArguments(true)=="--tray --portable","Inicialização na bandeja");
+            LoadingModels("Consultando…");
+            Check(!El<Button>("FreeBtn").IsEnabled && El<StackPanel>("FreeBusy").Visibility==Visibility.Visible,"Loader durante consulta");
+            LoadingModels(null);
+            Check(El<Button>("FreeBtn").IsEnabled && !El<ProgressBar>("FreeProgress").IsIndeterminate,"Fim do loader");
             config.apps=Detector.Detect();
             Console.WriteLine("Detectados: "+String.Join(", ",config.apps.Select(e=>e.name)));
             if(config.apps.Count==0)config.apps.Add(new Entry("Demo","https://example.org","Web"));
