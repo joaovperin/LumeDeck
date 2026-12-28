@@ -17,6 +17,7 @@ apps.json
 *.private.json
 *.png
 !assets/Logo.png
+!docs/lumedeck.png
 /profile/
 *.failed
 .lumedeck-*

@@ -17,9 +17,14 @@ public class Target {
         return engine==other.engine && port==other.port && id==other.id && backend==other.backend;
     }
 }
+public class ServiceCheck {
+    public readonly string name,state;
+    public ServiceCheck(string name,string state){this.name=name;this.state=state;}
+    public override string ToString(){return name+" "+state;}
+}
 public class Scan {
     public List<Target> models=new List<Target>();
-    public List<string> status=new List<string>();
+    public List<ServiceCheck> status=new List<ServiceCheck>();
 }
 public partial class Models {
     [DllImport("iphlpapi.dll")] static extern uint GetExtendedTcpTable(IntPtr table, ref int size,bool sort,int family,int type,uint reserved);
@@ -128,10 +133,10 @@ public partial class Models {
         foreach(int port in ports) try {
             var list=List(engine,port);
             scan.models.AddRange(list);
-            scan.status.Add(engine+(list.Count==0?" inativo":" disponível"));return;
-        } catch(InvalidOperationException ex) { if(ex.Message=="fila ativa") {scan.status.Add(engine+" ocupado"); return;} }
+            scan.status.Add(new ServiceCheck(engine,list.Count==0?"Inativo":"Disponível"));return;
+        } catch(InvalidOperationException ex) { if(ex.Message=="fila ativa") {scan.status.Add(new ServiceCheck(engine,"Ocupado")); return;} }
           catch(Exception) {}
-        scan.status.Add(engine+" indisponível");
+        scan.status.Add(new ServiceCheck(engine,"Indisponível"));
     }
     public Scan Inspect(Config config) {
         var scan=new Scan();
@@ -142,7 +147,7 @@ public partial class Models {
         if(basaltPort!=null) {
             int port=basaltPort();
             if(port>0)Probe(scan,"Basalt",new[]{port});
-            else scan.status.Add("Basalt indisponível");
+            else scan.status.Add(new ServiceCheck("Basalt","Indisponível"));
         }
         check("ComfyUI",config.comfyPort);
         check("LM Studio",config.lmStudioPort);

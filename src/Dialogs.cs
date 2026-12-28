@@ -80,7 +80,15 @@ public partial class Deck {
     }
     void Settings(bool checkNow=false) {
         var panel=new StackPanel();
-        panel.Children.Add(Text("LumeDeck  ·  v"+Updates.Current,16,"#BDA9FF",true));
+        var heading=new DockPanel();
+        var github=ButtonFor("GitHub ↗",()=>{
+            try {Process.Start(new ProcessStartInfo("https://github.com/"+Updates.Repo){UseShellExecute=true});}
+            catch(Exception){Info("GitHub","https://github.com/"+Updates.Repo);}
+        });
+        github.ToolTip="https://github.com/"+Updates.Repo;github.Padding=Gap(12,6,12,6);
+        DockPanel.SetDock(github,Dock.Right);heading.Children.Add(github);
+        heading.Children.Add(Text("LumeDeck  ·  v"+Updates.Current,16,"#BDA9FF",true));
+        panel.Children.Add(heading);
         var message=Hint(updateMessage);panel.Children.Add(message);
         var controls=new WrapPanel{Margin=Gap(0,0,0,12)};
         var check=ButtonFor("Verificar atualizações",CheckUpdate);
@@ -101,11 +109,7 @@ public partial class Deck {
         var reload=ButtonFor("Recarregar",()=>{if(Reload()){Render();SetStatus("Configuração recarregada.");}},"Primary");reload.Margin=Gap(10);
         row.Children.Add(reload);
         panel.Children.Add(Text("Portas locais",16,"#E3E7F5",true));
-        panel.Children.Add(Hint("Ollama  "+config.ollamaPort+"     ·     ComfyUI  "+config.comfyPort+
-            "\nStrata  "+(config.strataPort==0?"automática":config.strataPort.ToString())+"     ·     Basalt  automática via Manager"+
-            "\nLM Studio  "+config.lmStudioPort+"     ·     llama.cpp  "+config.llamaPort+
-            "\nDocker Model Runner  "+config.dockerModelPort+"     ·     InvokeAI  "+config.invokePort+
-            "\nOpen WebUI  "+config.openWebUIPort));
+        panel.Children.Add(PortsList(config));
         panel.Children.Add(Hint("Minimizar ou fechar envia o LumeDeck para a bandeja e pausa a coleta. Para encerrar, use Sair no ícone da bandeja."));
         var quit=ButtonFor("Sair do LumeDeck",()=>{win.Dispatcher.BeginInvoke(new Action(Quit));});
         panel.Children.Add(quit);
@@ -159,26 +163,19 @@ public partial class Deck {
         LoadingModels("Consultando…");
         SetStatus("Consultando modelos locais…");
         try {
+            var video=Task.Run(()=>VideoApps.Read());
             var scan=await Task.Run(()=>new Models().Inspect(config));
+            var usage=await video;
             LoadingModels(null);
             if(exiting)return;
-            SetStatus(String.Join("   ·   ",scan.status));
+            SetStatus(scan.status.Count+" serviços verificados. "+(scan.models.Count==0?"Nenhum modelo disponível.":"Itens disponíveis para liberar: "+scan.models.Count+"."));
             if(!win.IsVisible)return;
-            var panel=new StackPanel();
-            panel.Children.Add(Hint("A VRAM liberada depende dos modelos selecionados. Os aplicativos continuam abertos. Uma nova solicitação pode recarregar os pesos."));
             var chosen=new List<CheckBox>();
-            foreach(var target in scan.models) {
-                var label=Text(target.engine+"   ·   "+target.model);
-                label.TextWrapping=TextWrapping.Wrap;label.MaxWidth=385;
-                var check=new CheckBox{Tag=target,IsChecked=false,Content=label,Margin=Gap(0,9,0,9),ToolTip=target.model};
-                chosen.Add(check);panel.Children.Add(check);
-            }
-            if(chosen.Count==0)panel.Children.Add(Text("Nenhum modelo disponível para descarregar.",14,"#F1D49E"));
-            panel.Children.Add(Hint(String.Join("  •  ",scan.status)));
-            var error=Hint("");error.Foreground=C("#FFBA96");panel.Children.Add(error);
+            var panel=MemoryPanel(scan,usage,chosen);
+            var error=Hint("");error.Foreground=C("#FFBA96");error.Visibility=Visibility.Collapsed;panel.Children.Add(error);
             var dlg=Popup("Liberar VRAM",panel,chosen.Count==0?null:"Revisar",()=>{
                 if(chosen.Any(x=>x.IsChecked==true))return true;
-                error.Text="Marque pelo menos uma opção.";return false;
+                error.Text="Marque pelo menos uma opção.";error.Visibility=Visibility.Visible;return false;
             });
             if(dlg.ShowDialog()!=true)return;
             var targets=chosen.Where(x=>x.IsChecked==true).Select(x=>(Target)x.Tag).ToList();

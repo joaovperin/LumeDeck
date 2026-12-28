@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Management;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+
+namespace LumeDeck {
+internal sealed class VideoApps {
+    internal class Card {
+        public string name;
+        public ulong capacity;
+    }
+    internal class Usage {
+        public string app;
+        public Card card;
+        public double bytes;
+        public double Ratio { get {return bytes/card.capacity;} }
+    }
+    public List<Usage> heavy=new List<Usage>();
+    public bool available;
+
+    // DXGI_ADAPTER_DESC1. The adapter LUID is shared with the Windows GPU counters.
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+    struct Desc {
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)] public string name;
+        public uint vendor,device,subsys,revision;
+        public UIntPtr video,system,shared;
+        public uint low,high,flags;
+    }
+    [DllImport("dxgi.dll",ExactSpelling=true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    static extern int CreateDXGIFactory1(ref Guid iid,out IntPtr factory);
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    delegate int EnumAdapters1(IntPtr factory,uint index,out IntPtr adapter);
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    delegate int GetDesc1(IntPtr adapter,out Desc description);
+    static T Method<T>(IntPtr instance,int slot) where T:class {
+        var pointer=Marshal.ReadIntPtr(Marshal.ReadIntPtr(instance),slot*IntPtr.Size);
+        return (T)(object)Marshal.GetDelegateForFunctionPointer(pointer,typeof(T));
+    }
+    static Dictionary<string,Card> Cards() {
+        var cards=new Dictionary<string,Card>(StringComparer.OrdinalIgnoreCase);
+        var iid=new Guid("770aae78-f26f-4dba-a829-253c83d1b387"); // IDXGIFactory1
+        IntPtr factory;
+        if(CreateDXGIFactory1(ref iid,out factory)<0)return cards;
+        try {
+            var next=Method<EnumAdapters1>(factory,12);
+            for(uint i=0;;i++) {
+                IntPtr adapter;
+                if(next(factory,i,out adapter)<0)break;
+                try {
+                    Desc d;
+                    if(Method<GetDesc1>(adapter,10)(adapter,out d)<0 || (d.flags&2)!=0 || d.video==UIntPtr.Zero)continue;
+                    cards["0x"+d.high.ToString("X8")+"_0x"+d.low.ToString("X8")]=
+                        new Card{name=d.name,capacity=d.video.ToUInt64()};
+                } finally {Marshal.Release(adapter);}
+            }
+        } finally {Marshal.Release(factory);}
+        return cards;
+    }
+
+    static string AppPath(int pid) {
+        try {
+            using(var p=Process.GetProcessById(pid)) {
+                try {return p.MainModule.FileName;}
+                catch(System.ComponentModel.Win32Exception) {return p.ProcessName+".exe";}
+            }
+        } catch(Exception) {return "PID "+pid;}
+    }
+    static readonly Regex Counter=new Regex(@"^pid_(\d+)_luid_(0x[0-9a-f]{8}_0x[0-9a-f]{8})_phys_(\d+)$",RegexOptions.IgnoreCase);
+    internal static VideoApps Analyze(Dictionary<string,Card> cards,Dictionary<string,ulong> counters,Func<int,string> identify) {
+        var result=new VideoApps();
+        var totals=new Dictionary<Card,Dictionary<string,Usage>>();
+        var apps=new Dictionary<int,string>();
+        foreach(var row in counters) {
+            var match=Counter.Match(row.Key);
+            int pid;Card card;
+            if(!match.Success || !Int32.TryParse(match.Groups[1].Value,out pid) ||
+                !cards.TryGetValue(match.Groups[2].Value,out card) || card.capacity==0)continue;
+            result.available=true;
+            if(row.Value==0 || pid==0)continue;
+            if(!apps.ContainsKey(pid))apps[pid]=identify(pid);
+            string key=apps[pid];
+            if(!totals.ContainsKey(card))totals[card]=new Dictionary<string,Usage>(StringComparer.OrdinalIgnoreCase);
+            var byPath=totals[card];
+            if(!byPath.ContainsKey(key))byPath[key]=new Usage{app=System.IO.Path.GetFileName(key),card=card};
+            byPath[key].bytes+=row.Value;
+        }
+        result.heavy=totals.Values.SelectMany(t=>t.Values).Where(t=>t.Ratio>0.5).OrderByDescending(t=>t.Ratio).ToList();
+        return result;
+    }
+    public static VideoApps Read() {
+        try {
+            var cards=Cards();
+            var counters=new Dictionary<string,ulong>(StringComparer.OrdinalIgnoreCase);
+            using(var search=new ManagementObjectSearcher("SELECT Name,DedicatedUsage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory"))
+            using(var rows=search.Get())foreach(ManagementObject row in rows)using(row) {
+                if(row["DedicatedUsage"]!=null)counters[Convert.ToString(row["Name"])]=Convert.ToUInt64(row["DedicatedUsage"]);
+            }
+            return Analyze(cards,counters,AppPath);
+        } catch(Exception) {return new VideoApps();}
+    }
+}
+}

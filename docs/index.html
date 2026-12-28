@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a10">
+  <title>LumeDeck — Sua IA local, sob controle</title>
+  <meta name="description" content="Abra suas ferramentas de IA, acompanhe CPU, RAM e VRAM e descarregue modelos locais. Launcher portátil para Windows 10 e 11 x64.">
+  <meta property="og:title" content="LumeDeck — Sua IA local, sob controle">
+  <meta property="og:description" content="Seus aplicativos de IA e o uso de memória do PC em um só lugar.">
+  <meta property="og:image" content="https://joaovperin.github.io/LumeDeck/lumedeck.png">
+  <link rel="icon" href="lumedeck.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="gh" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.7.4-1.2.7-1.5-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.3 1.2-3.2-.1-.3-.5-1.5.2-3.2 0 0 1-.3 3.3 1.2a11.7 11.7 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.3 2.9.2 3.2.7.9 1.2 1.9 1.2 3.2 0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.1c0 .3.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></symbol>
+    <symbol id="win" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M1 1h10.2v10.2H1zm11.8 0H23v10.2H12.8zM1 12.8h10.2V23H1zm11.8 0H23V23H12.8z"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+    <symbol id="chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+  </svg>
+  <header id="inicio"><nav class="wrap" aria-label="Principal">
+    <a class="brand" href="#inicio"><img src="lumedeck.png" width="35" height="35" alt="">LumeDeck</a>
+    <div class="links"><a href="#recursos">Recursos</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a></div>
+    <a class="github" href="https://github.com/joaovperin/LumeDeck"><svg><use href="#gh"/></svg> GitHub <svg><use href="#up"/></svg></a>
+  </nav></header>
+  <main>
+    <section class="hero">
+      <svg class="waves" viewBox="0 0 1600 780" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="a"><stop stop-color="#9674ff" stop-opacity="0"/><stop offset=".44" stop-color="#8d68ff"/><stop offset=".7" stop-color="#b59dff"/><stop offset="1" stop-color="#54ebd1"/></linearGradient></defs>
+        <g id="lines" stroke="url(#a)"></g>
+      </svg>
+      <div class="wrap split">
+        <div class="pitch">
+          <a class="tag" href="https://github.com/joaovperin/LumeDeck/releases/latest"><i></i> LumeDeck 1.0.7 <span></span> Ver novidades <b>›</b></a>
+          <h1>Sua IA local,<br><em>sob controle.</em></h1>
+          <p>Abra suas ferramentas de IA, veja o que está usando a GPU e libere VRAM sem fechar os aplicativos.</p>
+          <a class="download" href="https://github.com/joaovperin/LumeDeck/releases/latest/download/LumeDeck-windows-x64.exe"><svg><use href="#win"/></svg>Baixar para Windows</a>
+          <small>Grátis <span>·</span> Windows 10 e 11 x64 <span>·</span> Sem instalação</small>
+        </div>
+        <div class="showcase" id="demo">
+          <div class="window">
+            <div class="bar"><strong><img src="lumedeck.png" width="24" height="24" alt="">LumeDeck</strong>
+              <button id="library" aria-pressed="true">Aplicativos</button>
+              <button id="hardware" aria-pressed="false">Meu PC</button>
+              <span aria-hidden="true">—　 ×</span>
+            </div>
+            <div class="canvas">
+              <div class="toolbar"><b>Monitor</b><button id="free"><svg><use href="#chip"/></svg>Liberar VRAM</button></div>
+              <div class="meters">
+                <div><b>CPU</b><strong>18%</strong><svg viewBox="0 0 94 34"><path d="M0 24 6 21 13 23 19 13 24 22 32 20 39 23 44 8 49 17 55 14 61 22 69 18 76 23 80 16 86 20 94 19"/></svg></div>
+                <div><b>RAM</b><strong>42%</strong><svg viewBox="0 0 94 34"><path d="M0 24 8 22 13 24 19 20 25 22 36 13 41 16 48 9 54 13 60 10 69 15 79 11 87 15 94 13"/></svg></div>
+                <div><b>VRAM</b><strong id="used">76%</strong><svg viewBox="0 0 94 34"><path id="chart" d="M0 26 8 22 16 23 22 16 32 19 37 8 44 11 52 5 62 10 69 6 75 10 85 8 94 8"/></svg></div>
+              </div>
+              <div id="apps">
+                <div class="toolbar"><b>Biblioteca</b><small>6 aplicativos</small></div>
+                <div class="tiles">
+                  <div><span>◩</span>Basalt</div><div><span>◉</span>Ollama</div><div><span>✳</span>Claude</div>
+                  <div><span>⌘</span>ComfyUI</div><div><span>›_</span>OpenCode</div><div><span>≋</span>LM Studio</div>
+                </div>
+              </div>
+              <div id="specs" hidden><div class="toolbar"><b>Meu PC</b></div><div class="data">Processador <b>8 núcleos</b></div><div class="data">Memória RAM <b>32 GB</b></div><div class="data">Memória de vídeo <b>16 GB</b></div></div>
+              <div id="memory" hidden><div class="toolbar"><b>Liberar VRAM</b><button id="cancel">Voltar</button></div>
+                <div class="data" id="model">Ollama <b>Modelo de exemplo · 8 GB</b></div>
+                <button id="simulate">Simular descarregamento</button>
+              </div>
+            </div>
+            <div class="foot" role="status"><i></i><span id="status">Demonstração interativa · dados simulados</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="recursos" class="wrap section">
+      <div class="eyebrow">Recursos</div><h2>Do primeiro clique à última geração.</h2>
+      <div class="cards">
+        <article><svg><use href="#grid"/></svg><h3>Abra tudo pela bandeja</h3><p>Reúna apps, terminais e interfaces web. Detecte ferramentas instaladas, encontre janelas abertas e ordene os atalhos como quiser.</p></article>
+        <article><svg><use href="#pulse"/></svg><h3>Descubra onde está a VRAM</h3><p>Acompanhe CPU, RAM e memória de vídeo. Ao abrir Liberar VRAM, veja quais apps usam mais de metade da memória dedicada de uma placa, inclusive jogos.</p></article>
+        <article><svg><use href="#chip"/></svg><h3>Libere espaço para outro modelo</h3><p>Escolha os modelos ou caches de serviços compatíveis, revise e confirme. Seus arquivos continuam no disco e os apps ficam abertos.</p></article>
+      </div>
+    </section>
+    <section id="como" class="wrap section guide">
+      <div><div class="eyebrow">Como funciona</div><h2>Pronto em três passos.</h2><p>O LumeDeck funciona com as ferramentas que você já usa no Windows.</p><a href="https://github.com/joaovperin/LumeDeck/blob/main/docs/integracoes.md">Ver guia de integrações ↗</a></div>
+      <ol>
+        <li><h3>Baixe e abra</h3><p>Salve o executável em uma pasta sua. O LumeDeck é portátil e usa o .NET Framework 4.8.</p></li>
+        <li><h3>Monte sua biblioteca</h3><p>Confira os atalhos detectados. Use Adicionar para incluir um programa portátil ou um endereço local.</p></li>
+        <li><h3>Controle a memória</h3><p>Abra Liberar VRAM para conferir o uso, expandir a lista de serviços verificados e escolher o que descarregar.</p></li>
+      </ol>
+    </section>
+    <section id="duvidas" class="wrap section guide">
+      <div><div class="eyebrow">Dúvidas</div><h2>Antes de começar.</h2></div>
+      <div class="faq">
+        <details><summary>Preciso de uma placa NVIDIA?</summary><p>O launcher funciona sem uma GPU NVIDIA. O monitor usa NVML quando disponível e recorre aos contadores do Windows. A leitura por aplicativo depende dos dados fornecidos pelo sistema e pelo driver.</p></details>
+        <details><summary>Quais serviços permitem liberar memória?</summary><p>Ollama, Strata, Basalt, ComfyUI, LM Studio, llama.cpp em modo router, Docker Model Runner e InvokeAI. O serviço precisa estar ativo e expor uma API compatível. Uma geração pode ser interrompida. O sistema e outros aplicativos também ocupam VRAM.</p></details>
+        <details><summary>O LumeDeck fecha jogos ou outros apps?</summary><p>Não. O alerta de uso acima de 50% é informativo. A liberação envia solicitações apenas aos serviços de modelos que você selecionar e confirmar.</p></details>
+        <details><summary>Ele continua monitorando com a janela fechada?</summary><p>A coleta de métricas pausa quando o app está oculto ou minimizado. A bandeja continua disponível para abrir seus atalhos e consultar a memória.</p></details>
+        <details><summary>Onde ficam meus dados?</summary><p>Os atalhos ficam em um arquivo JSON no seu PC. Os serviços de IA são consultados pelo endereço local. O LumeDeck consulta o GitHub para verificar versões e só instala uma atualização quando você escolhe atualizar.</p></details>
+      </div>
+    </section>
+    <section class="wrap end"><img src="lumedeck.png" width="55" height="55" alt=""><h2>Sua bancada de IA no Windows.</h2>
+      <a class="download" href="https://github.com/joaovperin/LumeDeck/releases/latest/download/LumeDeck-windows-x64.exe"><svg><use href="#win"/></svg>Baixar para Windows</a>
+    </section>
+  </main>
+  <footer class="wrap"><a class="brand" href="#inicio"><img src="lumedeck.png" width="25" height="25" alt="">LumeDeck</a>
+    <a href="https://github.com/joaovperin/LumeDeck/releases">Versões</a><a href="https://github.com/joaovperin/LumeDeck/issues">Reportar problema</a><a href="https://github.com/joaovperin/LumeDeck">GitHub ↗</a>
+  </footer>
+</body>
+</html>

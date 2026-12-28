@@ -1,3 +1,4 @@
-﻿- Corrigida a falha de TLS que impedia o LumeDeck de consultar o GitHub em alguns PCs. A versão 1.0.6 usa as configurações de conexão segura do Windows com .NET Framework 4.8.
-- A tela de atualização agora distingue erros de TLS, tempo limite e limite de consultas. A instalação continua dependendo do clique em **Atualizar e reiniciar**.
-- **Se a versão anterior não conseguir consultar o GitHub**, baixe `LumeDeck-windows-x64.exe` abaixo. Use **Sair** na bandeja, guarde uma cópia do executável antigo e substitua-o pelo novo no mesmo local, mantendo o nome anterior. Abra o aplicativo novamente. Seus atalhos e preferências ficam no perfil separado e são preservados.
+﻿- **Liberar VRAM** agrupa os modelos disponíveis em cartões. Use **Ver serviços consultados** para conferir cada resultado em uma linha.
+- O painel destaca qualquer aplicativo que ultrapasse 50% da memória dedicada de uma GPU, inclusive jogos. A estimativa depende dos contadores do Windows. O alerta é informativo e não encerra processos.
+- Em **Configurações**, use **Substituir atalho** para conferir o destino antigo e o novo antes de confirmar a troca na inicialização do Windows. As portas locais ganharam uma lista por serviço e o botão **GitHub** abre o repositório.
+- Conheça o [site do LumeDeck](https://joaovperin.github.io/LumeDeck/) e experimente a demonstração com dados simulados.

@@ -2,6 +2,8 @@
 
 Launcher para ferramentas de IA no Windows. A biblioteca abre apps, CLIs e endereços web. O monitor exibe CPU, memória e VRAM. A bandeja dá acesso aos mesmos atalhos com a janela fechada.
 
+[Site e demonstração interativa](https://joaovperin.github.io/LumeDeck/) · [Baixar para Windows x64](https://github.com/joaovperin/LumeDeck/releases/latest/download/LumeDeck-windows-x64.exe)
+
 ## Executar
 
 Windows 10 ou 11 x64 com .NET Framework 4.8. O executável é portátil. A compilação usa o C# do Windows e WPF, sem pacotes externos ou privilégios administrativos.
@@ -34,6 +36,10 @@ O programa grava mudanças da interface por substituição atômica e mantém a 
 A janela visível lê CPU e RAM pelas APIs do Windows a cada dois segundos. A primeira GPU NVIDIA usa NVML do sistema. Onde ela não estiver disponível, o app tenta exibir os bytes de memória dedicada em uso no adaptador mais ocupado pelo contador do Windows. Nesse caso, o percentual pode ficar indisponível. Os gráficos usam amostras locais e a coleta é suspensa na bandeja. O processo continua residente em memória.
 
 **Liberar VRAM** faz consultas locais sob demanda. Marque os itens, clique em **Revisar** e confirme **Descarregar**. O app não encerra processos, não apaga arquivos e não altera drivers.
+
+Use **Ver serviços consultados** para expandir os resultados por serviço. As portas aparecem em uma lista nas configurações. O botão **GitHub** abre o repositório no navegador.
+
+O painel também destaca aplicativos com uso estimado acima de 50% da VRAM de uma mesma placa. A consulta ocorre somente ao abrir **Liberar VRAM**. O LumeDeck compara o uso dedicado informado pelo Windows à capacidade da placa identificada via DXGI, agrupando processos do mesmo executável. O painel não encerra processos. Drivers, recursos compartilhados e [limitações dos contadores do Windows](https://learn.microsoft.com/troubleshoot/windows-client/performance/gpu-process-memory-counters-report-wrong-value) podem afetar a estimativa. Se o sistema não fornecer dados por aplicativo, o painel avisa.
 
 | Serviço | Endereço local | Ação |
 | --- | --- | --- |
@@ -76,7 +82,7 @@ Para validar o HTTPS do executável, rode `.\tests\CheckRelease.ps1 -Executable 
 
 ### Iniciar com o Windows
 
-Na engrenagem, marque **Iniciar com o Windows** para abrir na bandeja no login. A opção começa desligada. A ação cria o atalho LumeDeck.lnk na pasta Inicializar do usuário atual. Desmarcar remove somente o atalho dessa instalação. Se mover o programa, desative a opção antes e reative no novo local.
+Na engrenagem, marque **Iniciar com o Windows** para abrir na bandeja no login. A opção começa desligada e cria o atalho LumeDeck.lnk na pasta Inicializar do usuário atual. Se ele apontar para outra instalação, use **Substituir atalho**, confira os dois destinos e confirme. Cancelar mantém o atalho anterior. Desmarcar remove somente o atalho desta instalação.
 
 **Liberar VRAM** mostra uma barra animada enquanto consulta os serviços e envia os pedidos confirmados. Ao ocultar a janela a animação é suspensa.
 

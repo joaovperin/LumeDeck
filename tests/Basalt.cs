@@ -36,7 +36,7 @@ public partial class Deck {
         wrong=true;client.Release(target);wrong=false;
         Check(posts==0,"Basalt rejeita outro serviço");
         active=true;client.Release(target);
-        Check(posts==0 && client.Inspect(config).status.Contains("Basalt ocupado"),"Basalt bloqueia solicitação em curso");
+        Check(posts==0 && client.Inspect(config).status.Exists(s=>s.name=="Basalt" && s.state=="Ocupado"),"Basalt bloqueia solicitação em curso");
         active=false;conflict=true;
         Check(client.Release(target).Contains("Fila ativa") && posts==1 && loaded,"Basalt ocupado depois da revisão");
         conflict=false;stale=true;
