@@ -71,6 +71,8 @@ public partial class Deck {
     }
     void Settings() {
         var panel=new StackPanel();
+        panel.Children.Add(Text("LumeDeck  ·  v"+Updates.Current,16,"#BDA9FF",true));
+        panel.Children.Add(Hint(updateMessage));
         panel.Children.Add(Hint("O arquivo é local e contém seus atalhos e preferências. Altere o JSON e clique em Recarregar para aplicar."));
         var pathBox=new TextBox{Text=configPath,IsReadOnly=true,TextWrapping=TextWrapping.Wrap};panel.Children.Add(pathBox);
         var row=new StackPanel{Orientation=Orientation.Horizontal,Margin=Gap(0,12,0,16)};

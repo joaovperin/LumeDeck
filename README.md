@@ -49,3 +49,11 @@ Para alterar portas, edite `ollamaPort`, `comfyPort` ou `strataPort`. Zero ativa
 Os testes verificam configuração, ordenação, detecção, leitura de sensores e renderização. As consultas aos motores reais são somente de leitura. Descarregamentos usam um transporte simulado. As imagens de diagnóstico ficam em `bin` e podem mostrar apps e hardware locais. A integração contínua empacota apenas o executável de produção.
 
 O código está em `src`. O ícone pode ser regenerado com `assets\GenerateIcon.ps1`. Para distribuir uma versão, use somente o executável compilado. O repositório não inclui configurações reais ou telemetria.
+
+## Versões e atualizações
+
+O executável de release para Windows x64 consulta a última versão estável de [joaovperin/LumeDeck](https://github.com/joaovperin/LumeDeck/releases) na abertura e a cada seis horas. Confira a versão no título e nas configurações. O app avisa e reinicia sozinho quando estiver livre. Durante edições, consultas de modelos ou mudanças externas pendentes no JSON, o reinício aguarda. O modo de bandeja e o perfil são mantidos.
+
+O cliente exige HTTPS, nome, tamanho, versão interna, arquitetura e o SHA-256 fornecido pelo GitHub. A distribuição confia no repositório e no GitHub. O projeto ainda não usa assinatura Authenticode. Sem rede, com limites da API ou sem acesso de escrita, o aplicativo mantém a instalação atual. Use uma pasta gravável pelo usuário. O executável anterior fica ao lado do atual com sufixo `.bak`. Se o novo processo encerrar antes de confirmar a inicialização, o auxiliar tenta restaurar o anterior e registra a versão em `.failed`. Para recuperação manual, encerre o app pela bandeja, preserve a cópia atual e restaure o backup para o nome original. Em caso de demora o auxiliar não encerra um processo ativo.
+
+Para testar isoladamente, abra com `--portable` em uma pasta separada. O perfil ficará na subpasta `profile`. Os builds locais comuns e os testes não consultam o GitHub. Use `.\build.ps1 -Release` para habilitar o canal. O workflow publica o arquivo LumeDeck-windows-x64.exe após testes e verificação do rascunho. Incremente VERSION a cada push na main e mantenha RELEASE.md atualizado.

@@ -1,20 +1,37 @@
-﻿name: Build Windows
-on: [push, pull_request]
+﻿name: Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: lumedeck-${{ github.ref }}
+  queue: max
 jobs:
-  build:
+  test:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test
+      - name: Tests and development build
         shell: powershell
-        run: .\build.ps1 -Test
-      - name: Build
-        shell: powershell
-        run: .\build.ps1
-      - uses: actions/upload-artifact@v4
+        run: |
+          .\build.ps1 -Test
+          .\build.ps1
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'joaovperin/LumeDeck'
+    needs: test
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
         with:
-          name: LumeDeck-windows-x64
-          path: bin/LumeDeck.exe
-          if-no-files-found: error
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Stage, verify and publish
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .\release.ps1

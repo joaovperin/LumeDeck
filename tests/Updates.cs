@@ -1,0 +1,33 @@
+using System;
+using System.IO;
+using System.Net;
+
+namespace LumeDeck {
+public partial class Deck {
+    void TestUpdates() {
+        var version=new Version("1.0.9");
+        var asset=new ReleaseFile{name=Updates.Asset,state="uploaded",digest="sha256:"+new string('1',64),size=99000};
+        var r=new Channel{draft=false,prerelease=false,assets=new[]{asset}};
+        Func<string,bool> select=v=>{
+            r.tag_name="v"+v;
+            asset.browser_download_url="https://github.com/"+Updates.Repo+"/releases/download/"+r.tag_name+"/"+Updates.Asset;
+            return Updates.Choose(r,version)!=null;
+        };
+        Check(select("1.0.10")&&!select("1.0.9")&&!select("1.0.8")&&!select("1.2.0-beta"),"Ordem de versões");
+        r.draft=true;Check(!select("1.0.10"),"Rascunho");r.draft=false;
+        r.prerelease=true;Check(!select("2.1.0"),"Prévia");r.prerelease=false;
+        asset.name="wrong";Check(!select("2.0.0"),"Artefato incorreto");asset.name=Updates.Asset;
+        asset.digest=null;Check(!select("2.0.0"),"Digest ausente");
+        var data=new byte[20000];asset.size=data.Length;asset.digest="sha256:"+Updates.Digest(data);
+        Check(Updates.Matches(data,asset),"Integridade");data[5]=1;
+        Check(!Updates.Matches(data,asset),"Hash divergente");
+        Check(!Updates.Allowed(new Uri("https://github.com.example.org/"))&&!Updates.Allowed(new Uri("http://github.com")),"Origem inválida");
+        Check(!CanRestart(true,false,false)&&!CanRestart(false,true,false)&&!CanRestart(false,false,true)&&CanRestart(false,false,false),"Adiar reinício");
+        try {Updates.Download((url,n)=>{throw new WebException();});throw new Exception("Rede");}
+        catch(WebException){Check(true,"Falha de rede");}
+        string path=Path.GetTempFileName();
+        try {File.WriteAllText(path,"novo");File.WriteAllText(path+".bak","antigo");Updates.RestoreBackup(path,path+".bak");Check(File.ReadAllText(path)=="antigo","Reversão");}
+        finally {File.Delete(path);File.Delete(path+".bak");}
+    }
+}
+}

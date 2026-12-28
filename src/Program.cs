@@ -197,12 +197,15 @@ public partial class Deck {
 #else
         bool smoke=false;
 #endif
-        string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LumeDeck");
+        if(args.Length>0 && args[0]=="--apply")return Updates.Apply(args);
+        bool portable=args.Contains("--portable");
+        string root=portable ? Path.Combine(Updates.Folder,"profile") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LumeDeck");
+        string identity=portable?"."+Updates.Digest(System.Text.Encoding.UTF8.GetBytes(root.ToUpperInvariant())).Substring(0,16):"";
         string path=Path.Combine(root,"apps.json");
         bool unique;
-        using(var mutex=new Mutex(true,smoke?null:@"Local\LumeDeck.Window",out unique)) {
+        using(var mutex=new Mutex(true,smoke?null:@"Local\LumeDeck.Window"+identity,out unique)) {
             if(!smoke) {
-                signal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\LumeDeck.Restore");
+                signal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\LumeDeck.Restore"+identity);
                 if(!unique){signal.Set();return 0;}
             }
             try {
@@ -212,12 +215,15 @@ public partial class Deck {
                 return deck.Smoke();
 #else
                 ThreadPool.RegisterWaitForSingleObject(signal,(state,timed)=>deck.win.Dispatcher.BeginInvoke(new Action(deck.Restore)),null,Timeout.Infinite,false);
-                app.Startup+=(s,e)=>deck.Start(args.Contains("--tray"));
+                app.Startup+=(s,e)=>{
+                    deck.Start(args.Contains("--tray"));
+                    deck.win.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>deck.ConfigureUpdates(args)));
+                };
                 app.Run();return 0;
 #endif
             } catch(Exception ex) {
                 if(smoke)File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"smoke-error.txt"),ex.ToString());
-                else MessageBox.Show(ex.Message,"LumeDeck",MessageBoxButton.OK,MessageBoxImage.Error);
+                else if(!args.Contains("--updated"))MessageBox.Show(ex.Message,"LumeDeck",MessageBoxButton.OK,MessageBoxImage.Error);
                 return 1;
             }
         }
