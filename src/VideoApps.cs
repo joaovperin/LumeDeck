@@ -19,7 +19,7 @@ internal sealed class VideoApps {
         public double Ratio { get {return bytes/card.capacity;} }
     }
     public List<Usage> heavy=new List<Usage>();
-    public bool available;
+    public bool available,invalidUsage;
 
     // DXGI_ADAPTER_DESC1. The adapter LUID is shared with the Windows GPU counters.
     [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
@@ -88,16 +88,23 @@ internal sealed class VideoApps {
             if(!byPath.ContainsKey(key))byPath[key]=new Usage{app=System.IO.Path.GetFileName(key),card=card};
             byPath[key].bytes+=row.Value;
         }
-        result.heavy=totals.Values.SelectMany(t=>t.Values).Where(t=>t.Ratio>0.5).OrderByDescending(t=>t.Ratio).ToList();
+        // Check the whole app after grouping. Never turn a broken counter into a 100% alert.
+        foreach(var app in totals.Values.SelectMany(t=>t.Values)) {
+            if(app.bytes>app.card.capacity)result.invalidUsage=true;
+            else if(app.Ratio>0.5)result.heavy.Add(app);
+        }
+        result.heavy=result.heavy.OrderByDescending(t=>t.Ratio).ToList();
         return result;
     }
     public static VideoApps Read() {
         try {
             var cards=Cards();
             var counters=new Dictionary<string,ulong>(StringComparer.OrdinalIgnoreCase);
-            using(var search=new ManagementObjectSearcher("SELECT Name,DedicatedUsage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory"))
+            // DedicatedUsage can grow well past physical VRAM (KB 4490156).
+            // Only use local segments, never the shared/non-local memory counters.
+            using(var search=new ManagementObjectSearcher("SELECT Name,LocalUsage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory"))
             using(var rows=search.Get())foreach(ManagementObject row in rows)using(row) {
-                if(row["DedicatedUsage"]!=null)counters[Convert.ToString(row["Name"])]=Convert.ToUInt64(row["DedicatedUsage"]);
+                if(row["LocalUsage"]!=null)counters[Convert.ToString(row["Name"])]=Convert.ToUInt64(row["LocalUsage"]);
             }
             return Analyze(cards,counters,AppPath);
         } catch(Exception) {return new VideoApps();}

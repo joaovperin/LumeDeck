@@ -1,4 +1,2 @@
-﻿- **Liberar VRAM** agrupa os modelos disponíveis em cartões. Use **Ver serviços consultados** para conferir cada resultado em uma linha.
-- O painel destaca qualquer aplicativo que ultrapasse 50% da memória dedicada de uma GPU, inclusive jogos. A estimativa depende dos contadores do Windows. O alerta é informativo e não encerra processos.
-- Em **Configurações**, use **Substituir atalho** para conferir o destino antigo e o novo antes de confirmar a troca na inicialização do Windows. As portas locais ganharam uma lista por serviço e o botão **GitHub** abre o repositório.
-- Conheça o [site do LumeDeck](https://joaovperin.github.io/LumeDeck/) e experimente a demonstração com dados simulados.
+﻿- **Liberar VRAM** agora usa a estimativa de memória local da GPU por processo. A mudança corrige alertas falsos em que o Windows atribuía a um aplicativo mais memória do que a placa possui.
+- O LumeDeck verifica o total por aplicativo e por placa após agrupar os processos. Leituras acima da capacidade são descartadas com um aviso. Os outros aplicativos com uso acima de 50% continuam visíveis.

@@ -39,7 +39,23 @@ public partial class Deck {
         },pid=>pid<103?@"C:\Demo\Game.exe":@"D:\Demo\Game.exe");
         Check(usage.available && usage.heavy.Count==1 && usage.heavy[0].Ratio==0.625 && usage.heavy[0].app=="Game.exe",
             "VRAM acima de 50% por placa e aplicativo, sem somar placas ou caminhos diferentes");
+        var inconsistent=VideoApps.Analyze(cards,new Dictionary<string,ulong>{
+            {"pid_11_luid_0x00000000_0x000012AB_phys_0",110471565312UL},
+            {"pid_12_luid_0x00000000_0x000012AB_phys_0",13113282560UL},
+            {"pid_13_luid_0x00000000_0x000012CD_phys_0",5*gb},
+            {"pid_14_luid_0x00000000_0x000012CD_phys_0",4*gb}
+        },pid=>pid==11?"firefox.exe":pid==12?"basalt.exe":"game.exe");
+        Check(inconsistent.invalidUsage && inconsistent.heavy.Count==1 &&
+            inconsistent.heavy[0].app=="basalt.exe" && inconsistent.heavy[0].bytes==13113282560UL,
+            "Ignora leituras individuais e somas impossíveis sem perder o Basalt");
+        var full=VideoApps.Analyze(cards,new Dictionary<string,ulong>{
+            {"pid_21_luid_0x00000000_0x000012AB_phys_0",16*gb},
+            {"pid_22_luid_0x00000000_0x000012CD_phys_0",8*gb+1}
+        },pid=>"full.exe");
+        Check(full.invalidUsage && full.heavy.Count==1 && full.heavy[0].Ratio==1 &&
+            full.heavy[0].card.capacity==16*gb,"Aceita 100% reais e rejeita um byte acima do limite por placa");
         var actual=VideoApps.Read();
+        Check(actual.heavy.TrueForAll(item=>item.Ratio>0.5 && item.Ratio<=1),"Alertas reais dentro da capacidade da GPU");
         Console.WriteLine("Contadores de VRAM por aplicativo: "+(actual.available?"disponíveis":"sem dados"));
         var scan=new Scan();
         foreach(string name in new[]{"Ollama","Strata","Basalt","ComfyUI","LM Studio","llama.cpp","Docker Model Runner","InvokeAI"})

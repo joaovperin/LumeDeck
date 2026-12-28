@@ -39,7 +39,7 @@ A janela visível lê CPU e RAM pelas APIs do Windows a cada dois segundos. A pr
 
 Use **Ver serviços consultados** para expandir os resultados por serviço. As portas aparecem em uma lista nas configurações. O botão **GitHub** abre o repositório no navegador.
 
-O painel também destaca aplicativos com uso estimado acima de 50% da VRAM de uma mesma placa. A consulta ocorre somente ao abrir **Liberar VRAM**. O LumeDeck compara o uso dedicado informado pelo Windows à capacidade da placa identificada via DXGI, agrupando processos do mesmo executável. O painel não encerra processos. Drivers, recursos compartilhados e [limitações dos contadores do Windows](https://learn.microsoft.com/troubleshoot/windows-client/performance/gpu-process-memory-counters-report-wrong-value) podem afetar a estimativa. Se o sistema não fornecer dados por aplicativo, o painel avisa.
+O painel também destaca aplicativos com uso estimado acima de 50% da VRAM de uma mesma placa. A consulta ocorre somente ao abrir **Liberar VRAM**. O LumeDeck usa a estimativa de memória local do Windows (`LocalUsage`) por processo e por placa identificada via DXGI. O app agrupa processos do mesmo executável e descarta totais que ultrapassem a capacidade da placa. A partir da versão 1.0.8, o diagnóstico por aplicativo dispensa o contador `DedicatedUsage`, que pode apresentar valores inflados. O painel não encerra processos. Drivers, recursos compartilhados e [limitações dos contadores do Windows](https://learn.microsoft.com/troubleshoot/windows-client/performance/gpu-process-memory-counters-report-wrong-value) podem afetar a estimativa. Se o sistema não fornecer dados por aplicativo, o painel avisa.
 
 | Serviço | Endereço local | Ação |
 | --- | --- | --- |

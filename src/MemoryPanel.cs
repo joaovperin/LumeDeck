@@ -50,10 +50,12 @@ public partial class Deck {
                 var box=Box(body,"#29242A");box.BorderBrush=C("#493932");box.Margin=Gap(0,8);
                 panel.Children.Add(box);
             }
-            panel.Children.Add(Hint("Estimativa do Windows por aplicativo e placa. Esta lista é apenas informativa."));
+            panel.Children.Add(Hint("Uso estimado de memória local por aplicativo e placa. Esta lista é apenas informativa."));
         } else if(!usage.available) {
             panel.Children.Add(Hint("O Windows não informou o uso de VRAM por aplicativo."));
         }
+        if(usage.invalidUsage)
+            panel.Children.Add(Hint("Algumas leituras excederam a capacidade da placa e foram descartadas."));
         if(scan.models.Count==0) {
             var note=new StackPanel{Margin=Gap(16,14,16,14)};
             note.Children.Add(Text("Nenhum modelo para descarregar",15,"#E9E7FC",true));
