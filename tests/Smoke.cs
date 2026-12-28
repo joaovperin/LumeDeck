@@ -19,6 +19,28 @@ public partial class Deck {
         var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bitmap));
         using(var file=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,name+".png")))png.Save(file);
     }
+    void TestMenu() {
+        var cards=El<System.Windows.Controls.Primitives.UniformGrid>("Cards");
+        var trigger=((Grid)cards.Children[0]).Children.OfType<Button>().Last();
+        var menu=MenuContent(config.apps[0],()=>{});
+        // Reproduce the font inheritance from the popup's placement target.
+        var host=new ContentControl{FontFamily=trigger.FontFamily,FontSize=trigger.FontSize,Content=menu};
+        host.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
+        Picture("menu",host,(int)Math.Ceiling(host.DesiredSize.Width),(int)Math.Ceiling(host.DesiredSize.Height));
+        var options=((StackPanel)menu.Child).Children.OfType<Button>().ToArray();
+        Check(options.Length==5 && options.All(b=>b.FontFamily.Equals(win.FontFamily) && b.FontSize==win.FontSize),
+              "Fonte dos textos do menu de contexto");
+        foreach(var b in options) {
+            var title=(string)b.Content;
+            GlyphTypeface face;
+            var font=new Typeface(b.FontFamily,b.FontStyle,b.FontWeight,b.FontStretch);
+            var text=new FormattedText(title,System.Globalization.CultureInfo.CurrentCulture,FlowDirection.LeftToRight,
+                                       font,b.FontSize,b.Foreground,VisualTreeHelper.GetDpi(b).PixelsPerDip);
+            double available=b.ActualWidth-b.Padding.Left-b.Padding.Right-b.BorderThickness.Left-b.BorderThickness.Right;
+            Check(font.TryGetGlyphTypeface(out face) && title.All(ch=>face.CharacterToGlyphMap.ContainsKey(ch)) &&
+                  text.Width<=available,"Rótulo completo: "+title);
+        }
+    }
     int Smoke() {
         string file=Path.Combine(Path.GetTempPath(),"LumeDeck-"+Guid.NewGuid().ToString("N")+".json");
         try {
@@ -67,6 +89,7 @@ public partial class Deck {
             fake.Release(choices.First());Check(posts==3,"Modelo ausente não é recarregado");
             monitor.Read();Thread.Sleep(350);
             Render();var root=(FrameworkElement)win.Content; Picture("layout",root,984,704);
+            TestMenu();
             for(int i=0;i<10;i++){Thread.Sleep(90);Display(monitor.Read());}
             Console.WriteLine(last.processor+" | "+last.gpu+" | "+Stats.GiB(last.vramTotal));
             Check(last.ram>0 && last.cpu>=0,"RAM e CPU");

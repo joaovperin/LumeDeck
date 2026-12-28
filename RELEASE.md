@@ -1,4 +1,1 @@
-﻿- Barra animada e indicação de progresso ao consultar ou liberar a memória de vídeo.
-- Opção Iniciar com o Windows em Configurações, desativada por padrão. A abertura é na bandeja.
-- Clientes da versão 1.0.0 recebem a atualização automática. O perfil e a ordem dos atalhos são preservados.
-- Compatibilidade com o TLS do Windows na consulta ao GitHub. Para clientes 1.0.0 em .NET legado, veja o arquivo de compatibilidade descrito no README.
+﻿- Corrigido o menu de três pontos dos atalhos. As opções de editar, mover e remover agora aparecem com texto legível e acentuação correta no lugar dos quadradinhos.

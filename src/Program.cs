@@ -144,11 +144,16 @@ public partial class Deck {
         tray.ContextMenuStrip=menu;if(previous!=null)previous.Dispose();
     }
     void Menu(Button owner,Entry item) {
+        var popup=new Popup{PlacementTarget=owner,Placement=PlacementMode.Bottom,StaysOpen=false,AllowsTransparency=true};
+        popup.Child=MenuContent(item,()=>popup.IsOpen=false);
+        popup.IsOpen=true;Fade(popup.Child);
+    }
+    Border MenuContent(Entry item,Action close) {
         int index=config.apps.IndexOf(item);
         var stack=new StackPanel{Width=181,Margin=new Thickness(5)};
-        var popup=new Popup{PlacementTarget=owner,Placement=PlacementMode.Bottom,StaysOpen=false,AllowsTransparency=true,Child=Box(stack,"#222636",10)};
         Action<string,Action,bool> option=(title,action,enabled)=>{
-            var b=ButtonFor(title,()=>{popup.IsOpen=false;action();},"Nav");b.IsEnabled=enabled;
+            var b=ButtonFor(title,()=>{close();action();},"Nav");b.IsEnabled=enabled;
+            b.FontFamily=win.FontFamily;b.FontSize=win.FontSize;
             b.HorizontalContentAlignment=HorizontalAlignment.Left;b.Foreground=C(title=="Remover"?"#FFA59F":"#E6E9F8");stack.Children.Add(b);
         };
         option("Editar",()=>Edit(item),true);
@@ -156,7 +161,7 @@ public partial class Deck {
         option("Mover antes",()=>Change(c=>c.Move(index,index-1)),index>0);
         option("Mover depois",()=>Change(c=>c.Move(index,index+1)),index<config.apps.Count-1);
         option("Remover",()=>{if(Confirm("Remover atalho?","Somente o atalho de "+item.name+" sairá da biblioteca. O programa continuará instalado.","Remover")) Change(c=>c.apps.Remove(item));},true);
-        popup.IsOpen=true;Fade(stack);
+        return Box(stack,"#222636",10);
     }
     void Render() {
         var list=El<UniformGrid>("Cards");list.Children.Clear();
@@ -171,7 +176,8 @@ public partial class Deck {
             launch.Content=row;launch.ToolTip="Abrir "+item.name+"\n"+item.target;
             System.Windows.Automation.AutomationProperties.SetName(launch,"Abrir "+item.name);
             grid.Children.Add(launch);
-            var more=new Button{Content="\uE712",Style=(Style)win.Resources["Nav"],FontFamily=new FontFamily("Segoe MDL2 Assets"),FontSize=16,Padding=Gap(8,10,8,10),
+            var dots=new TextBlock{Text="\uE712",FontFamily=new FontFamily("Segoe MDL2 Assets"),FontSize=16};
+            var more=new Button{Content=dots,Style=(Style)win.Resources["Nav"],Padding=Gap(8,10,8,10),
                 HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Center,Margin=Gap(0,0,9),ToolTip="Editar, reordenar ou remover"};
             more.Click+=(s,e)=>Menu(more,item);
             System.Windows.Automation.AutomationProperties.SetName(more,"Opções de "+item.name);
