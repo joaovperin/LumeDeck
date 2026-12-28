@@ -97,6 +97,7 @@ public static class Detector {
         new[]{ "Ollama","Modelos",@"%LOCALAPPDATA%\Programs\Ollama\ollama app.exe" },
         new[]{ "ComfyUI","Imagem",@"%ProgramFiles%\Comfy Desktop\Comfy Desktop.exe",@"%LOCALAPPDATA%\Programs\ComfyUI\ComfyUI.exe" },
         new[]{ "Strata","Modelos",@"%LOCALAPPDATA%\Programs\Strata\strata-desktop.exe" },
+        new[]{ "Basalt","Modelos",@"%LOCALAPPDATA%\BasaltDesktop\current\basalt-desktop.exe",@"%LOCALAPPDATA%\BasaltDesktop\Basalt.exe" },
         new[]{ "ChatGPT","Assistente",@"%LOCALAPPDATA%\Programs\ChatGPT\ChatGPT.exe" },
         new[]{ "Antigravity","Editor",@"%LOCALAPPDATA%\Programs\antigravity\Antigravity.exe" },
         new[]{ "OpenCode","Agente",@"%LOCALAPPDATA%\Programs\ai.opencode.desktop\opencode-desktop.exe" },
@@ -147,6 +148,7 @@ public static class Detector {
             }
             if(found==null) menu.TryGetValue(spec[0],out found);
             if(found==null && spec[0]=="ComfyUI") menu.TryGetValue("Comfy",out found);
+            if(found==null && spec[0]=="Basalt") menu.TryGetValue("Basalt Desktop",out found);
             if(found==null || (spec[0]=="Ollama CLI" && result.Any(a=>a.name=="Ollama"))) continue;
             var e=new Entry(spec[0],found,spec[1]);
             if(spec[0]=="Ollama CLI") e.arguments="list";

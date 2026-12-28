@@ -15,6 +15,8 @@ Para iniciar na bandeja, use `LumeDeck.exe --tray`. Abrir o executável outra ve
 
 ## Biblioteca
 
+O catálogo inclui Basalt Desktop, Strata, Ollama, ComfyUI e outros aplicativos. Confira as [sugestões de novas integrações](docs/integracoes.md) para adicionar outros atalhos manualmente.
+
 - Na primeira execução, a detecção local procura programas conhecidos em Aplicativos do Windows, menu Iniciar, pastas de instalação e PATH. Ela cria a lista de atalhos sem executar os destinos.
 - Use **Detectar apps** para revisar descobertas posteriores. **Adicionar** aceita executáveis, atalhos, arquivos CMD/BAT e links HTTP(S). Use **•••** para mover, editar ou remover um atalho. A remoção pede confirmação e preserva o aplicativo instalado.
 - Em **Adicionar → Apps em execução**, busque por nome e filtre por **Todos**, **Com janela** ou **Segundo plano**. A lista lê os executáveis acessíveis da sessão atual ao abrir ou atualizar. Processos do mesmo caminho aparecem juntos e basta um ter janela principal para o grupo aparecer em **Com janela**. A seleção preenche o caminho sem copiar argumentos do processo. Confira o atalho antes de clicar em **Salvar**.
@@ -37,9 +39,16 @@ A janela visível lê CPU e RAM pelas APIs do Windows a cada dois segundos. A pr
 | --- | --- | --- |
 | Ollama | Porta 11434 | Lista os [modelos carregados](https://docs.ollama.com/api/ps) e solicita saída com `keep_alive: 0` |
 | Strata Desktop | Porta automática | Localiza o host do desktop e usa a API interna de instâncias. Uma atualização pode mudar essa API |
+| Basalt Desktop | Porta do Manager | Consulta `/v1/status` e envia [`POST /v1/unload`](https://github.com/jesdga95/basalt/blob/main/docs/configuration/models.md) com o nome do modelo escolhido. Mantém o servidor disponível. |
 | ComfyUI | Porta 8188 | Verifica a fila antes da confirmação e de novo antes de solicitar [liberação do cache](https://github.com/Comfy-Org/ComfyUI/blob/master/server.py) |
 
-Para alterar portas, edite `ollamaPort`, `comfyPort` ou `strataPort`. Zero ativa a descoberta do Strata. As consultas de modelos são limitadas a 127.0.0.1, sem proxy, autenticação ou redirecionamentos. O ComfyUI oferece o cache inteiro e não informa quais pesos estão residentes nessa consulta. Uma fila pode mudar entre verificação e envio. Em outros motores uma geração pode ser interrompida. O próprio sistema e outros apps também ocupam VRAM. O resultado não garante uma quantidade de memória livre.
+Para alterar portas, edite `ollamaPort`, `comfyPort` ou `strataPort`. Zero ativa a descoberta do Strata. As consultas de modelos são limitadas a 127.0.0.1, sem proxy ou redirecionamentos. O ComfyUI oferece o cache inteiro e não informa quais pesos estão residentes nessa consulta. Uma fila pode mudar entre verificação e envio. Em outros motores uma geração pode ser interrompida. O próprio sistema e outros apps também ocupam VRAM. O resultado não garante uma quantidade de memória livre.
+
+### Basalt Desktop
+
+Use **Detectar apps** para adicionar o atalho em um perfil existente. O botão **Liberar VRAM** funciona mesmo sem atalho. A integração foi testada com o motor 0.11.0 instalado pelo Manager no Windows. O LumeDeck lê `engine_port` em `%LOCALAPPDATA%\Basalt\Manager\manager.json`, verifica o processo responsável pela porta local e usa a chave do arquivo `engine.key` somente para a consulta autenticada e o descarregamento. A chave fica fora do JSON do launcher. Instalações avulsas ou em outro computador ficam fora da descoberta.
+
+Ao abrir o painel, só aparecem os modelos carregados e acordados. Se o serviço indicar trabalho em andamento, espere e consulte novamente. Depois da confirmação, o LumeDeck confere a lista, solicita o descarregamento e verifica o resultado. O Basalt pode recarregar os pesos na próxima requisição.
 
 ## Desenvolvimento
 

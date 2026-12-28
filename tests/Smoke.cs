@@ -45,6 +45,7 @@ public partial class Deck {
         string file=Path.Combine(Path.GetTempPath(),"LumeDeck-"+Guid.NewGuid().ToString("N")+".json");
         try {
             TestUpdates();
+            TestBasalt();
             var running=RunningApp.Merge(new[]{
                 new RunningApp{Name="Editor",Path=@"C:\Editor.exe"},
                 new RunningApp{Name="Editor",Path=@"C:\EDITOR.exe",Windowed=true},

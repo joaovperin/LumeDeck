@@ -1,3 +1,3 @@
-﻿- Verifique atualizações nas configurações ou na bandeja. A versão instalada aparece no menu da bandeja.
-- A partir da 1.0.3, o aviso de nova versão aguarda sua escolha. Só o botão Atualizar e reiniciar baixa e instala a atualização. Clientes anteriores ainda podem instalar esta versão automaticamente.
-- Adicione atalhos a partir de aplicativos em execução. Busque pelo nome e filtre por janela aberta, segundo plano ou todos.
+﻿- Basalt Desktop agora aparece em Detectar apps. Atalhos existentes para o mesmo executável são preservados.
+- Em Liberar VRAM, selecione o modelo carregado no Basalt, revise a lista e confirme. O servidor continua disponível para novas solicitações.
+- O LumeDeck verifica o estado antes e depois da operação e respeita o sinal de serviço ocupado do Basalt Manager.

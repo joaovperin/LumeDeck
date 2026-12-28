@@ -19,8 +19,7 @@ public class Scan {
     public List<Target> models=new List<Target>();
     public List<string> status=new List<string>();
 }
-public class Models {
-    // Only inspect listening sockets owned by the Strata desktop host.
+public partial class Models {
     [DllImport("iphlpapi.dll")] static extern uint GetExtendedTcpTable(IntPtr table, ref int size,bool sort,int family,int type,uint reserved);
     public static IEnumerable<int> StrataPorts(int configured) {
         if(configured!=0) return new[]{configured};
@@ -33,31 +32,48 @@ public class Models {
                  && Convert.ToString(item["CommandLine"]).IndexOf(@"\host\server\index.mjs",StringComparison.OrdinalIgnoreCase)>=0)
                     pids.Add(Convert.ToInt32(item["ProcessId"]));
             }
-            int size=0;
-            GetExtendedTcpTable(IntPtr.Zero,ref size,false,2,3,0);
-            var ptr=Marshal.AllocHGlobal(size);
-            try {
-                if(GetExtendedTcpTable(ptr,ref size,false,2,3,0)==0) {
-                    int count=Marshal.ReadInt32(ptr);
-                    for(int i=0;i<count && 4+(i+1)*24<=size;i++) {
-                        int pos=4+i*24;
-                        if(pids.Contains(Marshal.ReadInt32(ptr,pos+20)) && Marshal.ReadInt32(ptr,pos+4)==0x0100007f)
-                            ports.Add(256*Marshal.ReadByte(ptr,pos+8)+Marshal.ReadByte(ptr,pos+9));
-                    }
-                }
-            } finally {Marshal.FreeHGlobal(ptr);}
+            foreach(var listener in LoopbackListeners())
+                if(pids.Contains(listener.Value)) ports.Add(listener.Key);
         } catch(Exception) {}
         return ports.Distinct();
     }
+    // IPv4 TCP_TABLE_OWNER_PID_LISTENER, restricted to 127.0.0.1.
+    static IEnumerable<KeyValuePair<int,int>> LoopbackListeners() {
+        int size=0;
+        GetExtendedTcpTable(IntPtr.Zero,ref size,false,2,3,0);
+        if(size<4)yield break;
+        var ptr=Marshal.AllocHGlobal(size);
+        try {
+            if(GetExtendedTcpTable(ptr,ref size,false,2,3,0)==0) {
+                int count=Marshal.ReadInt32(ptr);
+                for(int i=0;i<count && 4+(i+1)*24<=size;i++) {
+                    int pos=4+i*24;
+                    if(Marshal.ReadInt32(ptr,pos+4)==0x0100007f)
+                        yield return new KeyValuePair<int,int>(256*Marshal.ReadByte(ptr,pos+8)+Marshal.ReadByte(ptr,pos+9),Marshal.ReadInt32(ptr,pos+20));
+                }
+            }
+        } finally {Marshal.FreeHGlobal(ptr);}
+    }
     public delegate Dictionary<string,object> Request(int port,string path,object body);
     readonly Request call;
-    public Models(Request transport=null) {call=transport??Local;}
+    readonly Request basalt;
+    readonly Func<int> basaltPort;
+    public Models(Request transport=null) : this(transport,null) {}
+    internal Models(Request transport,Func<int> mockBasaltPort) {
+        call=transport??Local;
+        basalt=transport??BasaltRequest;
+        basaltPort=transport==null ? (Func<int>)ManagerPort : mockBasaltPort;
+    }
     static Dictionary<string,object> Local(int port,string path,object body) {
+        return Send(port,path,body,null);
+    }
+    static Dictionary<string,object> Send(int port,string path,object body,string key) {
         var parser=new JavaScriptSerializer {MaxJsonLength=16777216};
         var req=(HttpWebRequest)WebRequest.Create("http://127.0.0.1:"+port+path);
         req.Proxy=null; req.AllowAutoRedirect=false; req.KeepAlive=false;
         req.Timeout=req.ReadWriteTimeout=body==null?2400:30000;
-        req.Headers["x-strata-client"]="LumeDeck";
+        if(key!=null)req.Headers[HttpRequestHeader.Authorization]="Bearer "+key;
+        else req.Headers["x-strata-client"]="LumeDeck";
         if(body!=null) {
             byte[] content=Encoding.UTF8.GetBytes(parser.Serialize(body));
             req.Method="POST"; req.ContentType="application/json"; req.ContentLength=content.Length;
@@ -74,6 +90,7 @@ public class Models {
     }
     static string Field(Dictionary<string,object> d,string key) {return d.ContainsKey(key)?Convert.ToString(d[key]):"";}
     List<Target> List(string engine,int port) {
+        if(engine=="Basalt")return BasaltModels(port);
         var rows=new List<Target>();
         if(engine=="ComfyUI") {
             var q=call(port,"/queue",null);
@@ -106,6 +123,11 @@ public class Models {
         var scan=new Scan();
         Probe(scan,"Ollama",new[]{config.ollamaPort});
         Probe(scan,"Strata",StrataPorts(config.strataPort));
+        if(basaltPort!=null) {
+            int port=basaltPort();
+            if(port>0)Probe(scan,"Basalt",new[]{port});
+            else scan.status.Add("Basalt indisponível");
+        }
         Probe(scan,"ComfyUI",new[]{config.comfyPort});
         return scan;
     }
@@ -115,6 +137,11 @@ public class Models {
             switch(target.engine) {
                 case "Ollama": call(target.port,"/api/generate",new {model=target.id,keep_alive=0,stream=false});break;
                 case "Strata": call(target.port,"/api/native/instances/"+target.id+"/unload",new {});break;
+                case "Basalt":
+                    var reply=basalt(target.port,"/v1/unload",new {model=target.id});
+                    if(Field(reply,"status")=="busy")return "Basalt ocupado. Tente após a geração.";
+                    if(Field(reply,"status")!="unloaded")return "Basalt não confirmou o descarregamento.";
+                    break;
                 case "ComfyUI": call(target.port,"/free",new {unload_models=true,free_memory=true});return "Limpeza solicitada ao ComfyUI.";
                 default: return "Serviço desconhecido.";
             }

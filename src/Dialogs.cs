@@ -101,7 +101,7 @@ public partial class Deck {
         var reload=ButtonFor("Recarregar",()=>{if(Reload()){Render();SetStatus("Configuração recarregada.");}},"Primary");reload.Margin=Gap(10);
         row.Children.Add(reload);
         panel.Children.Add(Text("Portas locais",16,"#E3E7F5",true));
-        panel.Children.Add(Hint("Ollama  "+config.ollamaPort+"     ·     ComfyUI  "+config.comfyPort+"     ·     Strata  "+(config.strataPort==0?"automática":config.strataPort.ToString())));
+        panel.Children.Add(Hint("Ollama  "+config.ollamaPort+"     ·     ComfyUI  "+config.comfyPort+"\nStrata  "+(config.strataPort==0?"automática":config.strataPort.ToString())+"     ·     Basalt  automática via Manager"));
         panel.Children.Add(Hint("Minimizar ou fechar envia o LumeDeck para a bandeja e pausa a coleta. Para encerrar, use Sair no ícone da bandeja."));
         var quit=ButtonFor("Sair do LumeDeck",()=>{win.Dispatcher.BeginInvoke(new Action(Quit));});
         panel.Children.Add(quit);
@@ -161,7 +161,7 @@ public partial class Deck {
             SetStatus(String.Join("   ·   ",scan.status));
             if(!win.IsVisible)return;
             var panel=new StackPanel();
-            panel.Children.Add(Hint("O uso inclui o Windows e outros aplicativos. A VRAM liberada depende dos modelos selecionados. Nenhum processo será encerrado."));
+            panel.Children.Add(Hint("A VRAM liberada depende dos modelos selecionados. Os aplicativos continuam abertos. Uma nova solicitação pode recarregar os pesos."));
             var chosen=new List<CheckBox>();
             foreach(var target in scan.models) {
                 var check=new CheckBox{Tag=target,IsChecked=false,Content=target.engine+"   ·   "+target.model,Margin=Gap(0,9,0,9),ToolTip=target.model};
