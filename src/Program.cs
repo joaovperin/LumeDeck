@@ -29,6 +29,9 @@ public partial class Deck {
     readonly string configPath;
     bool exiting,reading,scanning,managing,blocked,showingSpecs;
     Stats last;
+    int selectedGpu;
+    readonly System.Collections.Generic.Dictionary<string,System.Collections.Generic.Queue<double>> gpuHistories=
+        new System.Collections.Generic.Dictionary<string,System.Collections.Generic.Queue<double>>(StringComparer.OrdinalIgnoreCase);
     Config config=new Config();
     DateTime lastWrite;
     readonly bool test;
@@ -44,6 +47,7 @@ public partial class Deck {
         MakeMeter("CPU","\uE950","#B7A0FF");
         MakeMeter("RAM","\uE964","#72BFFD");
         MakeMeter("VRAM","\uE7F4","#5FDFBC");
+        meters[2].switcher.Click+=(s,e)=>NextGpu();
         El<Button>("AppsTab").Click+=(s,e)=>Select(false);
         El<Button>("SpecsTab").Click+=(s,e)=>Select(true);
         El<Button>("AddBtn").Click+=(s,e)=>Edit();
@@ -82,16 +86,54 @@ public partial class Deck {
         if(specs && last!=null)ShowSpecs(last);
         if(win.IsVisible)Fade(El<Grid>("Body"));
     }
+    void RecordGpuHistory(GpuStats g) {
+        if(g==null || g.vram<0) return;
+        string key=String.IsNullOrEmpty(g.id)?g.name:g.id;
+        System.Collections.Generic.Queue<double> q;
+        if(!gpuHistories.TryGetValue(key,out q)) {q=new System.Collections.Generic.Queue<double>(); gpuHistories[key]=q;}
+        if(q.Count==0) q.Enqueue(g.vram);
+        q.Enqueue(g.vram);
+        if(q.Count>32) q.Dequeue();
+    }
+    void RenderGpu(Stats s,bool animate) {
+        var gpus=s.gpus!=null && s.gpus.Count>0
+            ? s.gpus
+            : new System.Collections.Generic.List<GpuStats>{new GpuStats{
+                id="gpu-0",name=s.gpu,vram=s.vram,vramTotal=s.vramTotal,dedicated=s.dedicated,temp=s.gpuTemp,load=s.gpuLoad
+            }};
+        if(selectedGpu<0 || selectedGpu>=gpus.Count) selectedGpu=0;
+        var g=gpus[selectedGpu];
+        string key=String.IsNullOrEmpty(g.id)?g.name:g.id;
+        System.Collections.Generic.Queue<double> hist;
+        gpuHistories.TryGetValue(key,out hist);
+        string note=g.vram<0?"Contador indisponível":Stats.Size(g.vram*g.vramTotal)+" / "+Stats.Size(g.vramTotal)+g.load;
+        meters[2].Update(g.vram,note,g.name,g.temp,"placa de vídeo",hist);
+        if(g.vram<0 && g.dedicated>=0) {
+            meters[2].value.Text=Stats.Size(g.dedicated);
+            meters[2].note.Text=g.vramTotal>0?"Uso dedicado · "+Stats.Size(g.vramTotal)+" de VRAM":"Maior uso dedicado · Windows";
+            meters[2].note.ToolTip=meters[2].note.Text;
+        }
+        if(gpus.Count>1) {
+            var next=gpus[(selectedGpu+1)%gpus.Count];
+            meters[2].SetSwitcher(selectedGpu+1,gpus.Count,next.name);
+        } else meters[2].SetSwitcher(0,0,null);
+        if(animate) meters[2].AnimateSwitch();
+    }
+    void NextGpu() {
+        if(last==null || last.gpus==null || last.gpus.Count<=1) return;
+        selectedGpu=(selectedGpu+1)%last.gpus.Count;
+        RenderGpu(last,true);
+    }
     void Display(Stats s) {
         bool first=last==null;last=s;
         meters[0].Update(s.cpu,Environment.ProcessorCount+" processadores lógicos",s.processor,s.cpuTemp,"processador");
         meters[1].Update(s.ram,s.ram<0?"Indisponível":Stats.GiB(s.ram*s.ramTotal)+" / "+Stats.GiB(s.ramTotal),s.ramSpec,s.ramTemp,"memória RAM");
-        meters[2].Update(s.vram,s.vram<0?"Contador indisponível":Stats.GiB(s.vram*s.vramTotal)+" / "+Stats.GiB(s.vramTotal)+s.gpuLoad,s.gpu,s.gpuTemp,"placa de vídeo");
-        if(s.vram<0 && s.dedicated>=0) {
-            meters[2].value.Text=Stats.GiB(s.dedicated);
-            meters[2].note.Text="Maior uso dedicado · Windows";
-            meters[2].note.ToolTip=meters[2].note.Text;
+        if(s.gpus!=null && s.gpus.Count>0) {
+            foreach(var g in s.gpus) RecordGpuHistory(g);
+        } else {
+            RecordGpuHistory(new GpuStats{id="gpu-0",name=s.gpu,vram=s.vram});
         }
+        RenderGpu(s,false);
         if(first && showingSpecs)ShowSpecs(s);
     }
     async void Sample() {

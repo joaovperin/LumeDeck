@@ -95,6 +95,31 @@
       <Setter Property="Background" Value="#B8A5FF"/><Setter Property="Foreground" Value="#1B1434"/>
       <Setter Property="BorderBrush" Value="#CAB9FF"/>
     </Style>
+    <Style x:Key="Chip" TargetType="Button">
+      <Setter Property="Background" Value="#23283B"/>
+      <Setter Property="Foreground" Value="#D8DFF2"/>
+      <Setter Property="BorderBrush" Value="#343B54"/>
+      <Setter Property="Padding" Value="6,0,5,0"/>
+      <Setter Property="Height" Value="20"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Frame" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Frame" Property="Background" Value="#2C324A"/>
+                <Setter TargetName="Frame" Property="BorderBrush" Value="#9184D9"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#B9A7FF"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".72"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Window.Resources>
   <Grid Background="#0E1017">
     <Grid.RowDefinitions><RowDefinition Height="74"/><RowDefinition Height="*"/><RowDefinition Height="44"/></Grid.RowDefinitions>

@@ -1,2 +1,2 @@
-﻿- Os cartões de **CPU**, **RAM** e **VRAM** agora exibem o nome do processador, o tipo/velocidade da memória RAM e o nome da placa de vídeo, com truncamento em reticências (`...`) e dica completa ao passar o mouse.
-- Adicionada leitura de **temperatura** nos cartões do monitor e na aba **Meu PC** quando disponível: GPU via NVML ou WDDM (`D3DKMT`), e CPU/RAM via sensores nativos do Windows (ACPI) ou, quando ativos, HWiNFO (memória compartilhada) e LibreHardwareMonitor/OpenHardwareMonitor.
+﻿- Em sistemas com mais de uma placa de vídeo (como GPU integrada e dedicada), o cartão **VRAM** agora exibe uma seta (`1/2 ›`) para alternar entre todas as GPUs com uma transição rápida, mantendo o histórico do gráfico, o uso de memória e a temperatura de cada placa.
+- A aba **Meu PC** agora lista todas as placas de vídeo físicas detectadas com suas respectivas capacidades de VRAM e temperaturas.

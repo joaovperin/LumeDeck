@@ -10,8 +10,9 @@ namespace LumeDeck {
 internal sealed class VideoApps {
     internal class Card {
         public string name;
-        public ulong capacity;
-        public uint low,high;
+        public ulong capacity,shared;
+        public uint vendor,low,high;
+        public string LuidKey { get {return "0x"+high.ToString("X8")+"_0x"+low.ToString("X8");} }
     }
     internal class Usage {
         public string app;
@@ -61,12 +62,13 @@ internal sealed class VideoApps {
         } finally {Marshal.Release(factory);}
         return cards;
     }
-    internal static Card PrimaryCard() {
-        Card best=null;
+    internal static List<Card> HardwareCards() {
+        var list=new List<Card>();
+        var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var iid=new Guid("770aae78-f26f-4dba-a829-253c83d1b387");
         IntPtr factory;
         try {
-            if(CreateDXGIFactory1(ref iid,out factory)<0) return null;
+            if(CreateDXGIFactory1(ref iid,out factory)<0) return list;
             try {
                 var next=Method<EnumAdapters1>(factory,12);
                 for(uint i=0;;i++) {
@@ -75,14 +77,26 @@ internal sealed class VideoApps {
                     try {
                         Desc d;
                         if(Method<GetDesc1>(adapter,10)(adapter,out d)<0 || (d.flags&2)!=0) continue;
-                        ulong vram=d.video.ToUInt64();
-                        if(best==null || vram>best.capacity)
-                            best=new Card{name=(d.name??"").Trim(),capacity=vram,low=d.low,high=d.high};
+                        uint adapterType;
+                        if(Temperatures.TryReadD3dAdapterType(d.low,d.high,out adapterType) && !Temperatures.IsPhysicalRenderGpu(adapterType)) continue;
+                        var card=new Card{
+                            name=(d.name??"").Trim(),
+                            capacity=d.video.ToUInt64(),
+                            shared=d.shared.ToUInt64(),
+                            vendor=d.vendor,
+                            low=d.low,
+                            high=d.high
+                        };
+                        if(seen.Add(card.LuidKey)) list.Add(card);
                     } finally {Marshal.Release(adapter);}
                 }
             } finally {Marshal.Release(factory);}
         } catch(Exception) {}
-        return best;
+        return list.OrderByDescending(c=>c.capacity).ThenByDescending(c=>c.shared).ToList();
+    }
+    internal static Card PrimaryCard() {
+        var cards=HardwareCards();
+        return cards.Count>0?cards[0]:null;
     }
 
     static string AppPath(int pid) {
