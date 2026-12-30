@@ -50,6 +50,7 @@ public partial class Deck {
             TestServices();
             TestStartup();
             TestMemory();
+            TestMonitor();
             var running=RunningApp.Merge(new[]{
                 new RunningApp{Name="Editor",Path=@"C:\Editor.exe"},
                 new RunningApp{Name="Editor",Path=@"C:\EDITOR.exe",Windowed=true},
@@ -107,7 +108,8 @@ public partial class Deck {
             Render();var root=(FrameworkElement)win.Content; Picture("layout",root,984,704);
             TestMenu();
             for(int i=0;i<10;i++){Thread.Sleep(90);Display(monitor.Read());}
-            Console.WriteLine(last.processor+" | "+last.gpu+" | "+Stats.GiB(last.vramTotal));
+            Console.WriteLine(last.processor+" | "+last.ramSpec+" | "+last.gpu+" | "+Stats.GiB(last.vramTotal)+
+                " | Temps CPU:"+Stats.Temp(last.cpuTemp)+" RAM:"+Stats.Temp(last.ramTemp)+" GPU:"+Stats.Temp(last.gpuTemp));
             Check(last.ram>0 && last.cpu>=0,"RAM e CPU");
             Picture("layout",root,984,704);
             Select(true);Picture("hardware",root,744,540);

@@ -1,2 +1,2 @@
-﻿- **Liberar VRAM** agora usa a estimativa de memória local da GPU por processo. A mudança corrige alertas falsos em que o Windows atribuía a um aplicativo mais memória do que a placa possui.
-- O LumeDeck verifica o total por aplicativo e por placa após agrupar os processos. Leituras acima da capacidade são descartadas com um aviso. Os outros aplicativos com uso acima de 50% continuam visíveis.
+﻿- Os cartões de **CPU**, **RAM** e **VRAM** agora exibem o nome do processador, o tipo/velocidade da memória RAM e o nome da placa de vídeo, com truncamento em reticências (`...`) e dica completa ao passar o mouse.
+- Adicionada leitura de **temperatura** nos cartões do monitor e na aba **Meu PC** quando disponível: GPU via NVML ou WDDM (`D3DKMT`), e CPU/RAM via sensores nativos do Windows (ACPI) ou, quando ativos, HWiNFO (memória compartilhada) e LibreHardwareMonitor/OpenHardwareMonitor.

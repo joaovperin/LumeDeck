@@ -11,6 +11,7 @@ internal sealed class VideoApps {
     internal class Card {
         public string name;
         public ulong capacity;
+        public uint low,high;
     }
     internal class Usage {
         public string app;
@@ -54,11 +55,34 @@ internal sealed class VideoApps {
                     Desc d;
                     if(Method<GetDesc1>(adapter,10)(adapter,out d)<0 || (d.flags&2)!=0 || d.video==UIntPtr.Zero)continue;
                     cards["0x"+d.high.ToString("X8")+"_0x"+d.low.ToString("X8")]=
-                        new Card{name=d.name,capacity=d.video.ToUInt64()};
+                        new Card{name=d.name,capacity=d.video.ToUInt64(),low=d.low,high=d.high};
                 } finally {Marshal.Release(adapter);}
             }
         } finally {Marshal.Release(factory);}
         return cards;
+    }
+    internal static Card PrimaryCard() {
+        Card best=null;
+        var iid=new Guid("770aae78-f26f-4dba-a829-253c83d1b387");
+        IntPtr factory;
+        try {
+            if(CreateDXGIFactory1(ref iid,out factory)<0) return null;
+            try {
+                var next=Method<EnumAdapters1>(factory,12);
+                for(uint i=0;;i++) {
+                    IntPtr adapter;
+                    if(next(factory,i,out adapter)<0) break;
+                    try {
+                        Desc d;
+                        if(Method<GetDesc1>(adapter,10)(adapter,out d)<0 || (d.flags&2)!=0) continue;
+                        ulong vram=d.video.ToUInt64();
+                        if(best==null || vram>best.capacity)
+                            best=new Card{name=(d.name??"").Trim(),capacity=vram,low=d.low,high=d.high};
+                    } finally {Marshal.Release(adapter);}
+                }
+            } finally {Marshal.Release(factory);}
+        } catch(Exception) {}
+        return best;
     }
 
     static string AppPath(int pid) {
