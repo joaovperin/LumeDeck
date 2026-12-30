@@ -40,6 +40,8 @@ public partial class Deck {
         Check(Monitor.FormatRamSpec(26,0,0)=="DDR4","Formatação de RAM sem velocidade");
         Check(Monitor.FormatRamSpec(0,0,0)=="Memória do sistema","Fallback de RAM genérica");
         Check(Stats.Temp(54.6)=="55°C" && Stats.Temp(-1)=="" && Stats.Temp(0)=="" && Stats.Temp(200)=="","Formatação e faixa de temperatura");
+        Check(Monitor.ExtractLuid("luid_0x00000000_0x0001a963_phys_0")=="0X00000000_0X0001A963" && Monitor.ExtractLuid("invalid")==null,"Extração de LUID de adaptador");
+        Check(Stats.Size(15*1048576.0)=="15 MB" && Stats.Size(512*1048576.0)=="512 MB" && Stats.Size(4.5*1073741824.0)==Stats.GiB(4.5*1073741824.0),"Formatação adaptativa MB/GB");
 
         var hwBuf=FakeHWiNFO(0x53695748,
             new[]{"CPU [#0]: AMD Ryzen 7 9800X3D: Enhanced","DIMM[0] Temperature","DIMM[1] Temperature","GPU [#0]: NVIDIA GeForce RTX 5070 Ti"},
@@ -91,22 +93,51 @@ public partial class Deck {
             meters[1].tempBadge.Visibility==Visibility.Visible && meters[1].tempText.Text=="42°C" &&
             meters[2].tempBadge.Visibility==Visibility.Visible && meters[2].tempText.Text=="86°C",
             "Badges de temperatura visíveis em CPU, RAM e VRAM");
+        Check(meters[2].switcher.Visibility==Visibility.Collapsed,"Seta de GPU oculta com apenas uma placa");
 
         var root=(FrameworkElement)win.Content;
         Picture("meters-all",root,984,704);
         Picture("meters-narrow",root,744,560);
 
+        sample.gpus=new List<GpuStats>{
+            new GpuStats{id="gpu-a",name="NVIDIA GeForce RTX 5090 Founders Edition 32GB GDDR7",vram=0.72,vramTotal=17179869184,temp=86.4,load="  ·  GPU 41%"},
+            new GpuStats{id="gpu-b",name="AMD Radeon(TM) Graphics",vram=0.06,vramTotal=536870912,temp=43.0}
+        };
+        Display(sample);
+        Check(meters[2].switcher.Visibility==Visibility.Visible && meters[2].switchText.Text=="1/2" &&
+            Convert.ToString(meters[2].switcher.ToolTip).Contains("AMD Radeon(TM) Graphics"),
+            "Seta visível com múltiplas GPUs e dica da próxima placa");
+        Picture("gpu-1",root,984,704);
+        Picture("gpu-narrow",root,744,560);
+
+        meters[2].switcher.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        Check(selectedGpu==1 && meters[2].switchText.Text=="2/2" && meters[2].sub.Text=="AMD Radeon(TM) Graphics" &&
+            meters[2].tempText.Text=="43°C" && meters[2].note.Text.Contains("512 MB"),
+            "Alternância para segunda GPU atualiza nome, VRAM e temperatura");
+        Picture("gpu-2",root,984,704);
+
+        meters[2].switcher.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        Check(selectedGpu==0 && meters[2].switchText.Text=="1/2" && meters[2].sub.Text==sample.gpus[0].name,
+            "Alternância cíclica retorna para a primeira GPU");
+
+        sample.gpus.Clear();
         sample.cpuTemp=-1;sample.ramTemp=-1;sample.gpuTemp=-1;
         Display(sample);
         Check(meters[0].tempBadge.Visibility==Visibility.Collapsed &&
             meters[1].tempBadge.Visibility==Visibility.Collapsed &&
             meters[2].tempBadge.Visibility==Visibility.Collapsed,"Oculta badges quando temperatura indisponível");
-        var primary=VideoApps.PrimaryCard();
-        if(primary!=null) {
-            double d3dTemp=Temperatures.ReadD3dGpu(primary.low,primary.high);
-            Console.WriteLine("WDDM GPU ("+primary.name+"): "+(Temperatures.Valid(d3dTemp)?Stats.Temp(d3dTemp):"indisponível"));
+        Check(Temperatures.IsPhysicalRenderGpu(0x0001) && Temperatures.IsPhysicalRenderGpu(0x0800) &&
+            !Temperatures.IsPhysicalRenderGpu(0x0005) && !Temperatures.IsPhysicalRenderGpu(0x0041) &&
+            !Temperatures.IsPhysicalRenderGpu(0x0002),"Filtro D3DKMT de GPUs físicas vs software e displays virtuais");
+        var cards=VideoApps.HardwareCards();
+        Console.WriteLine("GPUs DXGI detectadas: "+cards.Count);
+        foreach(var c in cards) {
+            uint flags=0; Temperatures.TryReadD3dAdapterType(c.low,c.high,out flags);
+            double d3dTemp=Temperatures.ReadD3dGpu(c.low,c.high);
+            Console.WriteLine("  - "+c.name+" ["+c.LuidKey+" flags=0x"+flags.ToString("X")+"] ("+Stats.Size(c.capacity)+") WDDM: "+(Temperatures.Valid(d3dTemp)?Stats.Temp(d3dTemp):"indisponível"));
         }
         foreach(var m in meters) {m.history.Clear();m.lastRatio=-1;}
+        gpuHistories.Clear();selectedGpu=0;
         last=null;
     }
 }

@@ -29,6 +29,7 @@ internal sealed class Temperatures {
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("gdi32.dll")] static extern int D3DKMTCloseAdapter(ref CloseAdapter arg);
 
+    const int KmtAdapterType=15;
     const int KmtAdapterPerfData=62;
     const uint HwinfoSignature=0x53695748; // 'HWiS'
     const int HwinfoTempType=1;
@@ -39,6 +40,35 @@ internal sealed class Temperatures {
     bool lhmAvailable,ohmAvailable;
 
     public static bool Valid(double celsius) {return !double.IsNaN(celsius) && !double.IsInfinity(celsius) && celsius>=1.0 && celsius<=125.0;}
+
+    public static bool TryReadD3dAdapterType(uint low,uint high,out uint flags) {
+        flags=0;
+        if(low==0 && high==0) return false;
+        var open=new OpenAdapter{luid=new Luid{low=low,high=unchecked((int)high)}};
+        try {
+            if(D3DKMTOpenAdapterFromLuid(ref open)!=0 || open.handle==0) return false;
+            try {
+                IntPtr ptr=Marshal.AllocHGlobal(4);
+                try {
+                    Marshal.WriteInt32(ptr,0);
+                    var query=new QueryAdapter{handle=open.handle,type=KmtAdapterType,data=ptr,size=4};
+                    if(D3DKMTQueryAdapterInfo(ref query)!=0) return false;
+                    flags=unchecked((uint)Marshal.ReadInt32(ptr));
+                    return true;
+                } finally {Marshal.FreeHGlobal(ptr);}
+            } finally {
+                var close=new CloseAdapter{handle=open.handle};
+                D3DKMTCloseAdapter(ref close);
+            }
+        } catch(Exception) {return false;}
+    }
+
+    public static bool IsPhysicalRenderGpu(uint flags) {
+        // D3DKMT_ADAPTERTYPE: bit 0 RenderSupported, bit 2 SoftwareDevice, bit 6 IndirectDisplayDevice, bit 11 ComputeOnly
+        if((flags & 0x04)!=0) return false;
+        if((flags & 0x40)!=0) return false;
+        return (flags & 0x0801)!=0;
+    }
 
     public static double ReadD3dGpu(uint low,uint high) {
         if(low==0 && high==0) return -1;
