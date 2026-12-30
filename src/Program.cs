@@ -84,11 +84,13 @@ public partial class Deck {
     }
     void Display(Stats s) {
         bool first=last==null;last=s;
-        meters[0].Update(s.cpu,Environment.ProcessorCount+" processadores lógicos");
-        meters[1].Update(s.ram,s.ram<0?"Indisponível":Stats.GiB(s.ram*s.ramTotal)+" / "+Stats.GiB(s.ramTotal));
-        meters[2].Update(s.vram,s.vram<0?"Contador indisponível":Stats.GiB(s.vram*s.vramTotal)+" / "+Stats.GiB(s.vramTotal)+s.gpuLoad);
+        meters[0].Update(s.cpu,Environment.ProcessorCount+" processadores lógicos",s.processor,s.cpuTemp,"processador");
+        meters[1].Update(s.ram,s.ram<0?"Indisponível":Stats.GiB(s.ram*s.ramTotal)+" / "+Stats.GiB(s.ramTotal),s.ramSpec,s.ramTemp,"memória RAM");
+        meters[2].Update(s.vram,s.vram<0?"Contador indisponível":Stats.GiB(s.vram*s.vramTotal)+" / "+Stats.GiB(s.vramTotal)+s.gpuLoad,s.gpu,s.gpuTemp,"placa de vídeo");
         if(s.vram<0 && s.dedicated>=0) {
-            meters[2].value.Text=Stats.GiB(s.dedicated); meters[2].note.Text="Maior uso dedicado · Windows";
+            meters[2].value.Text=Stats.GiB(s.dedicated);
+            meters[2].note.Text="Maior uso dedicado · Windows";
+            meters[2].note.ToolTip=meters[2].note.Text;
         }
         if(first && showingSpecs)ShowSpecs(s);
     }
